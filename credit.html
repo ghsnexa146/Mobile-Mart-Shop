@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Mobile Mart - Credit Book</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-2: #f1f5f9;
+    --primary: #dc2626;
+    --primary-dark: #991b1b;
+    --primary-soft: rgba(220, 38, 38, 0.10);
+    --text: #0f172a;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+    --success: #16a34a;
+    --success-soft: rgba(22, 163, 74, 0.12);
+    --danger: #dc2626;
+    --shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+    --ui-scale: 1;
+    --container-max: 720px;
+  }
+
+  [data-theme="dark"] {
+    --bg: #09090b;
+    --surface: #18181b;
+    --surface-2: #27272a;
+    --primary: #ef4444;
+    --primary-dark: #b91c1c;
+    --primary-soft: rgba(239, 68, 68, 0.15);
+    --text: #fafafa;
+    --text-muted: #a1a1aa;
+    --border: #27272a;
+    --success: #22c55e;
+    --success-soft: rgba(34, 197, 94, 0.15);
+    --danger: #ef4444;
+    --shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  input, textarea, select {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  html {
+    font-size: calc(16px * var(--ui-scale));
+    min-height: 100vh;
+    background-color: var(--bg);
+    color: var(--text);
+    overflow-x: hidden;
+  }
+
+  body {
+    min-height: 100vh;
+    background-color: var(--bg);
+    color: var(--text);
+    transition: background-color 0.25s ease, color 0.25s ease, opacity 0.2s ease;
+    padding-bottom: 86px;
+    animation: fadeInOnly 0.22s ease both;
+  }
+
+  body.page-leaving { opacity: 0; }
+
+  @keyframes fadeInOnly { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes bubbleLeft {
+    from { opacity: 0; transform: translateX(-16px) scale(0.95); }
+    to { opacity: 1; transform: translateX(0) scale(1); }
+  }
+  @keyframes bubbleRight {
+    from { opacity: 0; transform: translateX(16px) scale(0.95); }
+    to { opacity: 1; transform: translateX(0) scale(1); }
+  }
+  @keyframes sheetUp {
+    from { opacity: 0; transform: translateY(40px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes spinIcon { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+  header {
+    background: var(--surface);
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    border-bottom: 1.5px solid var(--border);
+  }
+  .header-left { display: flex; align-items: center; gap: 10px; }
+  .back-btn {
+    background: var(--primary-soft);
+    border: none;
+    color: var(--primary);
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .back-btn:active { transform: scale(0.9); }
+  .header-logo {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    padding: 2px;
+    object-fit: contain;
+  }
+  .brand-title { font-size: 16.5px; font-weight: 900; color: var(--text); display: flex; align-items: center; gap: 6px; }
+  .cloud-badge {
+    font-size: 9px;
+    padding: 2px 7px;
+    border-radius: 20px;
+    background: var(--success-soft);
+    color: var(--success);
+    font-weight: 800;
+  }
+  .cloud-badge.syncing { background: rgba(217, 119, 6, 0.15); color: #d97706; }
+  .cloud-badge.offline { background: var(--primary-soft); color: var(--danger); }
+  .brand-sub { font-size: 11px; color: var(--text-muted); font-weight: 600; }
+
+  .icon-btn {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .pdf-hdr-btn {
+    background: var(--primary-soft);
+    border: 1px solid rgba(220, 38, 38, 0.25);
+    color: var(--primary);
+    height: 36px;
+    padding: 0 10px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 900;
+    cursor: pointer;
+  }
+  .spinning { animation: spinIcon 0.8s linear infinite; }
+
+  .view {
+    display: none;
+    width: 100%;
+    max-width: var(--container-max);
+    margin: 0 auto;
+    padding: 14px;
+  }
+  .view.active { display: block; animation: fadeInOnly 0.2s ease; }
+
+  .ok-summary-card {
+    background: linear-gradient(135deg, #991b1b, #dc2626 60%, #ef4444);
+    color: #ffffff;
+    border-radius: 20px;
+    padding: 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 10px 24px rgba(220, 38, 38, 0.24);
+  }
+  .ok-net-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+  }
+  .ok-split-box {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: rgba(0, 0, 0, 0.18);
+    border-radius: 14px;
+    padding: 11px 10px;
+  }
+  .ok-col-left { border-right: 1px solid rgba(255, 255, 255, 0.22); padding-right: 10px; }
+  .ok-col-right { padding-left: 12px; }
+  .ok-lbl { font-size: 10px; font-weight: 800; opacity: 0.88; letter-spacing: 0.4px; }
+  .ok-amt { font-size: 20px; font-weight: 900; margin-top: 2px; }
+
+  .ok-tabs {
+    display: flex;
+    background: var(--surface);
+    border-radius: 14px;
+    border: 1.5px solid var(--border);
+    padding: 4px;
+    margin-bottom: 12px;
+  }
+  .ok-tab {
+    flex: 1;
+    text-align: center;
+    padding: 9px 6px;
+    font-size: 12.5px;
+    font-weight: 900;
+    color: var(--text-muted);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .ok-tab.active {
+    background: var(--primary);
+    color: #ffffff;
+    box-shadow: 0 3px 10px rgba(220, 38, 38, 0.25);
+  }
+
+  .search-bar-wrap { display: flex; gap: 8px; margin-bottom: 10px; }
+  input, select {
+    width: 100%;
+    padding: 11px 13px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 14px;
+    outline: none;
+  }
+  input:focus { border-color: var(--primary); }
+
+  .filter-chips { display: flex; gap: 7px; margin-bottom: 12px; overflow-x: auto; scrollbar-width: none; }
+  .filter-chips::-webkit-scrollbar { display: none; }
+  .f-chip {
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 11.5px;
+    font-weight: 800;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .f-chip.active {
+    background: var(--primary-soft);
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  .party-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 13px 14px;
+    margin-bottom: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: var(--shadow);
+    cursor: pointer;
+    transition: transform 0.12s ease;
+  }
+  .party-card:active { transform: scale(0.98); border-color: var(--primary); }
+  .party-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    color: #ffffff;
+    font-size: 17px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .party-mid { flex: 1; padding: 0 12px; min-width: 0; }
+  .party-name { font-size: 15px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .party-meta { font-size: 11.5px; color: var(--text-muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .party-right { text-align: right; flex-shrink: 0; }
+  .bal-num { font-size: 16px; font-weight: 900; }
+  .bal-tag { font-size: 9.5px; font-weight: 800; letter-spacing: 0.3px; margin-top: 2px; }
+
+  .fab-add {
+    position: fixed !important;
+    bottom: 20px !important;
+    right: 18px !important;
+    top: auto !important;
+    height: 54px;
+    padding: 0 20px;
+    border-radius: 27px;
+    background: linear-gradient(135deg, #b91c1c, #dc2626);
+    color: #ffffff;
+    border: none;
+    box-shadow: 0 8px 24px rgba(220, 38, 38, 0.42);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 900;
+    cursor: pointer;
+    z-index: 95;
+  }
+  .fab-add:active { transform: scale(0.93); }
+
+  #view-detail { padding-bottom: 148px; }
+
+  .detail-top-card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-top: 4px solid var(--primary);
+    border-radius: 18px;
+    padding: 14px;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow);
+  }
+  .detail-actions { display: flex; gap: 7px; }
+  .mini-action-btn {
+    padding: 7px 11px;
+    border-radius: 10px;
+    border: none;
+    font-size: 11.5px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .btn-wa { background: #16a34a; color: #ffffff; }
+  .btn-call { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+
+  .net-strip {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--surface-2);
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-top: 12px;
+  }
+
+  .chat-stream { display: flex; flex-direction: column; gap: 10px; }
+  .tx-bubble {
+    max-width: 82%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 11px 13px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  }
+  .tx-bubble.got {
+    align-self: flex-start;
+    border-left: 4.5px solid var(--success);
+    border-bottom-left-radius: 4px;
+    animation: bubbleLeft 0.25s ease;
+  }
+  .tx-bubble.gave {
+    align-self: flex-end;
+    border-right: 4.5px solid var(--danger);
+    border-bottom-right-radius: 4px;
+    animation: bubbleRight 0.25s ease;
+  }
+  .tx-bubble.deleted {
+    opacity: 0.62;
+    background: var(--surface-2);
+    border-color: var(--border);
+  }
+  .strike {
+    text-decoration: line-through;
+    text-decoration-thickness: 2px;
+    color: var(--text-muted) !important;
+  }
+  .del-badge {
+    font-size: 9.5px;
+    font-weight: 900;
+    color: var(--danger);
+    background: var(--primary-soft);
+    padding: 2px 6px;
+    border-radius: 5px;
+    margin-left: 6px;
+  }
+
+  .entry-dock {
+    position: fixed !important;
+    bottom: 0 !important;
+    left: 0;
+    right: 0;
+    background: var(--surface);
+    border-top: 1.5px solid var(--border);
+    padding: 10px 14px 14px 14px;
+    z-index: 95;
+    box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.08);
+  }
+  .dock-inner {
+    width: 100%;
+    max-width: var(--container-max);
+    margin: 0 auto;
+  }
+  .dock-inputs {
+    display: grid;
+    grid-template-columns: 1fr 1.45fr;
+    gap: 8px;
+    margin-bottom: 9px;
+  }
+  .dock-inputs input {
+    padding: 10px 12px;
+    background: var(--bg);
+    font-weight: 700;
+  }
+  .dock-btns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .btn-got {
+    background: var(--success);
+    color: #ffffff;
+    border: none;
+    border-radius: 12px;
+    padding: 12px;
+    font-size: 14px;
+    font-weight: 900;
+    cursor: pointer;
+  }
+  .btn-gave {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+    border-radius: 12px;
+    padding: 12px;
+    font-size: 14px;
+    font-weight: 900;
+    cursor: pointer;
+  }
+  .btn-got:active, .btn-gave:active { transform: scale(0.96); }
+
+  .sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(9, 9, 11, 0.62);
+    backdrop-filter: blur(4px);
+    z-index: 900;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .sheet-card {
+    background: var(--surface);
+    border-top: 3.5px solid var(--primary);
+    border-radius: 24px 24px 0 0;
+    padding: 20px 18px 26px 18px;
+    width: 100%;
+    max-width: 480px;
+    animation: sheetUp 0.25s ease;
+  }
+  .form-group { margin-bottom: 12px; }
+  label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px; color: var(--text-muted); }
+  .btn-primary {
+    width: 100%;
+    padding: 12.5px;
+    border: none;
+    border-radius: 12px;
+    background: var(--primary);
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  #confirm-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(9, 9, 11, 0.65);
+    backdrop-filter: blur(4px);
+    z-index: 9800;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .modal-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 22px;
+    width: 100%;
+    max-width: 320px;
+    text-align: center;
+  }
+
+  #toast {
+    position: fixed;
+    top: 70px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-14px);
+    background: #0f172a;
+    color: #ffffff;
+    padding: 9px 18px;
+    border-radius: 24px;
+    font-size: 12.5px;
+    font-weight: 700;
+    opacity: 0;
+    pointer-events: none;
+    transition: 0.25s ease;
+    z-index: 9950;
+    white-space: nowrap;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<div id="confirm-modal">
+  <div class="modal-box">
+    <h4 style="font-size:17px; font-weight:900;" id="m-title">Confirm</h4>
+    <p style="font-size:13px; color:var(--text-muted); margin-top:6px;" id="m-msg">Are you sure?</p>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:18px;">
+      <button onclick="closeModal()" style="padding:11px; border-radius:11px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); font-weight:800;">Cancel</button>
+      <button id="m-confirm-btn" style="padding:11px; border-radius:11px; border:none; background:var(--primary); color:#fff; font-weight:800;">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<header>
+  <div class="header-left">
+    <button class="back-btn" onclick="handleBack()">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="15 18 9 12 15 6"></polyline></svg>
+    </button>
+    <img src="logo.png" class="header-logo" alt="MM" onerror="this.style.display='none';">
+    <div>
+      <div class="brand-title">
+        <span id="hdr-title">Credit Book</span>
+        <span class="cloud-badge" id="cloud-pill">SYNCED</span>
+      </div>
+      <div class="brand-sub" id="hdr-sub">Mobile Mart • Digital Khata</div>
+    </div>
+  </div>
+  <div style="display:flex; gap:7px;">
+    <button class="pdf-hdr-btn" onclick="downloadCreditPdf()" title="Download Credit Summary PDF">PDF ↓</button>
+    <button class="icon-btn" onclick="pullFromCloud(true)" title="Sync Now">
+      <svg id="sync-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+        <polyline points="23 4 23 10 17 10"></polyline>
+        <polyline points="1 20 1 14 7 14"></polyline>
+        <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+      </svg>
+    </button>
+    <button class="icon-btn" onclick="toggleTheme()" title="Theme">
+      <svg id="theme-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<div id="view-list" class="view active">
+  <div class="ok-summary-card">
+    <div class="ok-net-row">
+      <div>
+        <div style="font-size:10.5px; font-weight:800; opacity:0.88;">NET BALANCE</div>
+        <div style="font-size:21px; font-weight:900; margin-top:1px;" id="sum-net">₹0</div>
+      </div>
+      <span style="background:rgba(255,255,255,0.2); padding:5px 11px; border-radius:20px; font-size:11px; font-weight:800;" id="sum-count">0 Accounts</span>
+    </div>
+
+    <div class="ok-split-box">
+      <div class="ok-col-left">
+        <div class="ok-lbl">YOU WILL GET (DUE)</div>
+        <div class="ok-amt" id="sum-get">₹0</div>
+      </div>
+      <div class="ok-col-right">
+        <div class="ok-lbl">YOU WILL GIVE (ADV)</div>
+        <div class="ok-amt" id="sum-give">₹0</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ok-tabs">
+    <div class="ok-tab active" id="tab-customer" onclick="switchRole('customer')">CUSTOMER</div>
+    <div class="ok-tab" id="tab-supplier" onclick="switchRole('supplier')">SUPPLIER</div>
+  </div>
+
+  <div class="search-bar-wrap">
+    <input type="text" id="search-party" placeholder="Search customer name or mobile..." oninput="renderPartyList()">
+  </div>
+
+  <div class="filter-chips">
+    <div class="f-chip active" id="chip-all" onclick="setBalFilter('all')">All Accounts</div>
+    <div class="f-chip" id="chip-due" onclick="setBalFilter('due')">Due Only (Get)</div>
+    <div class="f-chip" id="chip-adv" onclick="setBalFilter('adv')">Advance (Give)</div>
+    <div class="f-chip" id="chip-settled" onclick="setBalFilter('settled')">Settled (₹0)</div>
+  </div>
+
+  <div id="party-list-container"></div>
+</div>
+
+<button class="fab-add" id="fab-add-btn" onclick="openAddSheet()">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
+  <span id="fab-label">Add Customer</span>
+</button>
+
+<div id="view-detail" class="view">
+  <div class="detail-top-card">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+        <div class="party-avatar" id="det-avatar" style="width:42px; height:42px; font-size:16px; background:#dc2626;">A</div>
+        <div style="min-width:0;">
+          <div style="font-size:16px; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="det-name">Customer Name</div>
+          <div style="font-size:11.5px; color:var(--text-muted);" id="det-phone">No Phone</div>
+        </div>
+      </div>
+
+      <div class="detail-actions">
+        <a href="#" id="det-call-link" class="mini-action-btn btn-call" style="display:none;">Call</a>
+        <button class="mini-action-btn btn-wa" onclick="sendWhatsAppReminder()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+          <span>Remind</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="net-strip">
+      <div>
+        <div style="font-size:10px; font-weight:800; color:var(--text-muted);" id="det-bal-title">NET BALANCE DUE</div>
+        <div style="font-size:21px; font-weight:900;" id="det-bal-val">₹0</div>
+      </div>
+      <div style="text-align:right; font-size:11px; color:var(--text-muted);">
+        <div>Credit Given: <strong style="color:var(--danger);" id="det-tot-gave">₹0</strong></div>
+        <div style="margin-top:2px;">Payment Got: <strong style="color:var(--success);" id="det-tot-got">₹0</strong></div>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; padding:0 2px;">
+    <span style="font-size:11.5px; font-weight:800; color:var(--text-muted); text-transform:uppercase;">Transaction History</span>
+    <span onclick="confirmDeleteParty()" style="font-size:11.5px; font-weight:800; color:var(--danger); cursor:pointer;">Delete Account</span>
+  </div>
+
+  <div id="tx-chat-stream" class="chat-stream"></div>
+
+  <div class="entry-dock">
+    <div class="dock-inner">
+      <div class="dock-inputs">
+        <input type="number" id="tx-amount" placeholder="₹ Amount *">
+        <input type="text" id="tx-note" placeholder="Item / Mobile / Note">
+      </div>
+      <div class="dock-btns">
+        <button class="btn-got" onclick="addTransaction('got')">↓ You Got (₹)</button>
+        <button class="btn-gave" onclick="addTransaction('gave')">↑ You Gave (₹)</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="sheet-backdrop" id="add-sheet" onclick="if(event.target===this) closeAddSheet()">
+  <div class="sheet-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--border);">
+      <span style="font-size:16px; font-weight:900; color:var(--primary);" id="sheet-title">+ Add New Customer</span>
+      <button onclick="closeAddSheet()" style="width:32px; height:32px; border-radius:10px; border:none; background:var(--surface-2); color:var(--text); font-weight:900;">✕</button>
+    </div>
+
+    <div class="form-group">
+      <label>Account Type</label>
+      <select id="party-role">
+        <option value="customer">Customer</option>
+        <option value="supplier">Supplier / Wholesaler</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Full Name *</label>
+      <input type="text" id="party-name" placeholder="Enter customer or shop name">
+    </div>
+    <div class="form-group">
+      <label>Mobile Number (For WhatsApp Reminder)</label>
+      <input type="tel" id="party-phone" placeholder="e.g. 9876543210">
+    </div>
+    <button class="btn-primary" onclick="saveNewParty()">Save Account</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  const ADMIN_PHONES = ["6909998882", "8798705561"];
+  const authSession = JSON.parse(localStorage.getItem('mm_auth_user_v2') || 'null');
+  if (!authSession || !authSession.phone) {
+    window.location.replace('index.html');
+  }
+
+  document.documentElement.style.setProperty('--ui-scale', localStorage.getItem('mm_font_scale_v2') || '1');
+  document.documentElement.style.setProperty('--container-max', localStorage.getItem('mm_screen_width_v2') || '720px');
+
+  document.addEventListener('contextmenu', e => {
+    if (!['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) e.preventDefault();
+  });
+
+  let creditParties = JSON.parse(localStorage.getItem('mm_credit_parties_v2')) || [];
+  let lastCloudTs = Number(localStorage.getItem('mm_cloud_ts_v2')) || 0;
+
+  let currentRole = 'customer';
+  let balFilter = 'all';
+  let activePartyId = null;
+  let isDetailOpen = false;
+
+  const avatarPalette = ['#dc2626', '#16a34a', '#0284c7', '#d97706', '#7c3aed', '#0f172a'];
+  function getAvatarBg(name) {
+    let s = 0;
+    for (let i = 0; i < (name || 'A').length; i++) s += name.charCodeAt(i);
+    return avatarPalette[s % avatarPalette.length];
+  }
+
+  let modalCb = null;
+  function openConfirm(title, msg, btnTxt, cb) {
+    document.getElementById('m-title').innerText = title;
+    document.getElementById('m-msg').innerText = msg;
+    document.getElementById('m-confirm-btn').innerText = btnTxt || 'Confirm';
+    modalCb = cb;
+    document.getElementById('confirm-modal').style.display = 'flex';
+  }
+  function closeModal() { document.getElementById('confirm-modal').style.display = 'none'; modalCb = null; }
+  document.getElementById('m-confirm-btn').onclick = () => { if (modalCb) modalCb(); closeModal(); };
+
+  window.onload = function() {
+    const savedTheme = localStorage.getItem('mm_theme_v2') || 'light';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    updateThemeIcon(savedTheme);
+    renderPartyList();
+    if (window.startFirebaseListener) window.startFirebaseListener();
+  };
+
+  function handleBack() {
+    if (document.getElementById('add-sheet').style.display === 'flex') { closeAddSheet(); return; }
+    if (isDetailOpen) { closeDetailView(); }
+    else {
+      document.body.classList.add('page-leaving');
+      setTimeout(() => { window.location.replace('home.html'); }, 150);
+    }
+  }
+
+  window.addEventListener('popstate', () => {
+    if (isDetailOpen) {
+      isDetailOpen = false;
+      document.getElementById('view-detail').classList.remove('active');
+      document.getElementById('view-list').classList.add('active');
+      document.getElementById('fab-add-btn').style.display = 'flex';
+      document.getElementById('hdr-title').innerText = 'Credit Book';
+      document.getElementById('hdr-sub').innerText = 'Mobile Mart • Digital Khata';
+      renderPartyList();
+    }
+  });
+
+  function setSyncPill(state, txt) {
+    const p = document.getElementById('cloud-pill');
+    const ic = document.getElementById('sync-icon');
+    p.className = 'cloud-badge ' + (state === 'syncing' ? 'syncing' : (state === 'offline' ? 'offline' : ''));
+    p.innerText = txt;
+    if (state === 'syncing') ic.classList.add('spinning');
+    else ic.classList.remove('spinning');
+  }
+
+  function saveAll() {
+    localStorage.setItem('mm_credit_parties_v2', JSON.stringify(creditParties));
+    renderPartyList();
+    if (isDetailOpen) renderDetailView();
+    if (window.pushToCloud) window.pushToCloud();
+  }
+
+  function switchRole(role) {
+    currentRole = role;
+    document.getElementById('tab-customer').classList.toggle('active', role === 'customer');
+    document.getElementById('tab-supplier').classList.toggle('active', role === 'supplier');
+    document.getElementById('fab-label').innerText = role === 'customer' ? 'Add Customer' : 'Add Supplier';
+    document.getElementById('party-role').value = role;
+    renderPartyList();
+  }
+
+  function setBalFilter(f) {
+    balFilter = f;
+    ['all', 'due', 'adv', 'settled'].forEach(k => document.getElementById('chip-' + k).classList.toggle('active', k === f));
+    renderPartyList();
+  }
+
+  function calcStats(party) {
+    let gave = 0, got = 0;
+    (party.txs || []).forEach(t => {
+      if (!t.deleted) {
+        if (t.type === 'gave') gave += Number(t.amount || 0);
+        else got += Number(t.amount || 0);
+      }
+    });
+    return { gave, got, bal: gave - got };
+  }
+
+  // --- 1-CLICK CREDIT BOOK PDF REPORT ---
+  function downloadCreditPdf() {
+    if (!window.jspdf || !window.jspdf.jsPDF) { showToast('PDF Engine loading...'); return; }
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+    const list = creditParties.filter(p => (p.role || 'customer') === currentRole);
+    let totGet = 0, totGive = 0;
+    list.forEach(p => {
+      const b = calcStats(p).bal;
+      if (b > 0) totGet += b;
+      else if (b < 0) totGive += Math.abs(b);
+    });
+
+    doc.setFillColor(220, 38, 38);
+    doc.rect(0, 0, 210, 38, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(19);
+    doc.text('MOBILE MART', 14, 16);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9.5);
+    doc.text('Office Road, Sonamura, Tripura  |  +91 6909998882', 14, 24);
+
+    doc.setFillColor(255, 255, 255);
+    doc.roundedRect(142, 11, 54, 13, 3, 3, 'F');
+    doc.setTextColor(220, 38, 38);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9);
+    doc.text(`${currentRole.toUpperCase()} LEDGER`, 169, 19, { align: 'center' });
+
+    let y = 46;
+    doc.setFillColor(248, 250, 252);
+    doc.roundedRect(14, y, 182, 16, 3, 3, 'F');
+    doc.setTextColor(15, 23, 42);
+    doc.setFontSize(10);
+    doc.text(`Total ${currentRole === 'customer' ? 'Customers' : 'Suppliers'}: ${list.length}`, 19, y + 6.5);
+    doc.setTextColor(220, 38, 38);
+    doc.text(`Total Receivable (Due): Rs. ${totGet.toLocaleString('en-IN')}`, 19, y + 13);
+    doc.setTextColor(22, 163, 74);
+    doc.text(`Total Advance: Rs. ${totGive.toLocaleString('en-IN')}`, 191, y + 13, { align: 'right' });
+
+    y += 22;
+    doc.setFillColor(15, 23, 42);
+    doc.rect(14, y, 182, 8.5, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(9.5);
+    doc.text('#', 18, y + 6);
+    doc.text('Name', 27, y + 6);
+    doc.text('Mobile', 95, y + 6);
+    doc.text('Gave', 135, y + 6);
+    doc.text('Got', 162, y + 6);
+    doc.text('Balance', 192, y + 6, { align: 'right' });
+    y += 14;
+
+    doc.setTextColor(15, 23, 42);
+    list.forEach((p, idx) => {
+      if (y > 272) { doc.addPage(); y = 20; }
+      const st = calcStats(p);
+      doc.setFont('helvetica', 'bold');
+      doc.text(String(idx + 1), 18, y);
+      doc.text(String(p.name).substring(0, 30), 27, y);
+      doc.setFont('helvetica', 'normal');
+      doc.text(String(p.phone || '-'), 95, y);
+      doc.text(`Rs.${st.gave}`, 135, y);
+      doc.text(`Rs.${st.got}`, 162, y);
+      doc.setFont('helvetica', 'bold');
+      const bTxt = st.bal === 0 ? 'Settled' : (st.bal > 0 ? `Due Rs.${st.bal}` : `Adv Rs.${Math.abs(st.bal)}`);
+      doc.text(bTxt, 192, y, { align: 'right' });
+      doc.setDrawColor(226, 232, 240);
+      doc.line(14, y + 3, 196, y + 3);
+      y += 8.5;
+    });
+
+    const fname = `MobileMart_CreditBook_${currentRole}_${new Date().toISOString().slice(0,10)}.pdf`;
+    const b64 = doc.output('datauristring').split(',')[1];
+    const a = document.createElement('a');
+    a.href = `data:application/pdf;name=${fname};base64,${b64}`;
+    a.download = fname;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    showToast('Credit Book PDF Downloaded!');
+  }
+
+  function renderPartyList() {
+    let totalGet = 0, totalGive = 0;
+    creditParties.forEach(p => {
+      const b = calcStats(p).bal;
+      if (b > 0) totalGet += b;
+      else if (b < 0) totalGive += Math.abs(b);
+    });
+
+    const net = totalGet - totalGive;
+    document.getElementById('sum-get').innerText = '₹' + totalGet.toLocaleString('en-IN');
+    document.getElementById('sum-give').innerText = '₹' + totalGive.toLocaleString('en-IN');
+    document.getElementById('sum-net').innerText = '₹' + Math.abs(net).toLocaleString('en-IN') + (net >= 0 ? ' Due' : ' Adv');
+    document.getElementById('sum-count').innerText = creditParties.length + ' Accounts';
+
+    const q = (document.getElementById('search-party').value || '').trim().toLowerCase();
+    const list = creditParties.filter(p => {
+      if ((p.role || 'customer') !== currentRole) return false;
+      const matchSearch = p.name.toLowerCase().includes(q) || (p.phone && p.phone.includes(q));
+      if (!matchSearch) return false;
+      const b = calcStats(p).bal;
+      if (balFilter === 'due') return b > 0;
+      if (balFilter === 'adv') return b < 0;
+      if (balFilter === 'settled') return b === 0;
+      return true;
+    });
+
+    const box = document.getElementById('party-list-container');
+    if (list.length === 0) {
+      box.innerHTML = `<div style="background:var(--surface); border:1px solid var(--border); border-radius:18px; padding:28px 16px; text-align:center; color:var(--text-muted); font-size:13px;">No ${currentRole} accounts found.<br>Tap <strong>+ Add ${currentRole === 'customer' ? 'Customer' : 'Supplier'}</strong> below.</div>`;
+      return;
+    }
+
+    box.innerHTML = list.map(p => {
+      const b = calcStats(p).bal;
+      const isDue = b > 0;
+      const lastTx = (p.txs && p.txs.length > 0) ? p.txs[0] : null;
+      let subTxt = p.phone || 'Tap to view ledger';
+      if (lastTx) {
+        subTxt = lastTx.deleted
+          ? '🚫 Entry deleted • ' + lastTx.time
+          : `${lastTx.type === 'gave' ? '↑ Gave ₹' + lastTx.amount : '↓ Got ₹' + lastTx.amount}${lastTx.note ? ' (' + lastTx.note + ')' : ''} • ${lastTx.time}`;
+      }
+
+      const amtColor = b === 0 ? 'var(--text-muted)' : (isDue ? 'var(--danger)' : 'var(--success)');
+      const tagTxt = b === 0 ? 'SETTLED' : (isDue ? 'DUE (GET)' : 'ADVANCE');
+
+      return `
+        <div class="party-card" onclick="openDetailView(${p.id})">
+          <div class="party-avatar" style="background:${getAvatarBg(p.name)};">${(p.name || 'A').charAt(0).toUpperCase()}</div>
+          <div class="party-mid">
+            <div class="party-name">${p.name}</div>
+            <div class="party-meta">${subTxt}</div>
+          </div>
+          <div class="party-right">
+            <div class="bal-num" style="color:${amtColor};">₹${Math.abs(b).toLocaleString('en-IN')}</div>
+            <div class="bal-tag" style="color:${amtColor};">${tagTxt}</div>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  function openAddSheet() {
+    document.getElementById('party-role').value = currentRole;
+    document.getElementById('sheet-title').innerText = currentRole === 'customer' ? '+ Add New Customer' : '+ Add New Supplier';
+    document.getElementById('party-name').value = '';
+    document.getElementById('party-phone').value = '';
+    document.getElementById('add-sheet').style.display = 'flex';
+  }
+  function closeAddSheet() { document.getElementById('add-sheet').style.display = 'none'; }
+
+  function saveNewParty() {
+    const role = document.getElementById('party-role').value;
+    const name = document.getElementById('party-name').value.trim();
+    const phone = document.getElementById('party-phone').value.trim();
+    if (!name) { showToast('Enter Name'); return; }
+    creditParties.unshift({ id: Date.now(), role, name, phone, txs: [] });
+    closeAddSheet(); switchRole(role); saveAll(); showToast('Account Added!');
+  }
+
+  function openDetailView(id) {
+    activePartyId = id; isDetailOpen = true;
+    history.pushState({ detail: id }, '', '#ledger');
+    document.getElementById('view-list').classList.remove('active');
+    document.getElementById('fab-add-btn').style.display = 'none';
+    document.getElementById('view-detail').classList.add('active');
+    renderDetailView();
+    window.scrollTo(0, 0);
+  }
+
+  function closeDetailView() {
+    isDetailOpen = false; activePartyId = null;
+    document.getElementById('view-detail').classList.remove('active');
+    document.getElementById('view-list').classList.add('active');
+    document.getElementById('fab-add-btn').style.display = 'flex';
+    document.getElementById('hdr-title').innerText = 'Credit Book';
+    document.getElementById('hdr-sub').innerText = 'Mobile Mart • Digital Khata';
+    renderPartyList();
+  }
+
+  function renderDetailView() {
+    const p = creditParties.find(x => x.id === activePartyId);
+    if (!p) return;
+    const st = calcStats(p);
+    const isDue = st.bal > 0;
+
+    document.getElementById('hdr-title').innerText = p.name;
+    document.getElementById('hdr-sub').innerText = (p.role === 'supplier' ? 'Supplier' : 'Customer') + ' Ledger';
+
+    const av = document.getElementById('det-avatar');
+    av.innerText = (p.name || 'A').charAt(0).toUpperCase();
+    av.style.background = getAvatarBg(p.name);
+
+    document.getElementById('det-name').innerText = p.name;
+    document.getElementById('det-phone').innerText = p.phone || 'No mobile number saved';
+
+    const callLink = document.getElementById('det-call-link');
+    if (p.phone) { callLink.style.display = 'inline-flex'; callLink.href = 'tel:' + p.phone.replace(/\s+/g, ''); }
+    else { callLink.style.display = 'none'; }
+
+    document.getElementById('det-bal-title').innerText = st.bal === 0 ? 'ACCOUNT SETTLED' : (isDue ? 'NET DUE (YOU WILL GET)' : 'ADVANCE (YOU WILL GIVE)');
+    const balEl = document.getElementById('det-bal-val');
+    balEl.innerText = '₹' + Math.abs(st.bal).toLocaleString('en-IN');
+    balEl.style.color = st.bal === 0 ? 'var(--text)' : (isDue ? 'var(--danger)' : 'var(--success)');
+
+    document.getElementById('det-tot-gave').innerText = '₹' + st.gave.toLocaleString('en-IN');
+    document.getElementById('det-tot-got').innerText = '₹' + st.got.toLocaleString('en-IN');
+
+    const stream = document.getElementById('tx-chat-stream');
+    if (!p.txs || p.txs.length === 0) {
+      stream.innerHTML = '<div style="background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:24px; text-align:center; color:var(--text-muted); font-size:13px;">No transactions yet.</div>';
+      return;
+    }
+
+    const chrono = [...p.txs].reverse();
+    stream.innerHTML = chrono.map(tx => {
+      const del = tx.deleted === true;
+      const isGave = tx.type === 'gave';
+      return `
+        <div class="tx-bubble ${isGave ? 'gave' : 'got'} ${del ? 'deleted' : ''}">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:14px;">
+            <span class="${del ? 'strike' : ''}" style="font-size:17.5px; font-weight:900; color:${isGave ? 'var(--danger)' : 'var(--success)'};">
+              ₹${Number(tx.amount).toLocaleString('en-IN')}
+            </span>
+            <div>
+              ${del ? '<span class="del-badge">DELETED</span>' : `<button onclick="confirmDeleteTx(${tx.id})" style="background:var(--primary-soft); border:none; color:var(--danger); border-radius:6px; font-size:11px; font-weight:900; padding:3px 7px; cursor:pointer;">✕</button>`}
+            </div>
+          </div>
+          <div class="${del ? 'strike' : ''}" style="font-size:13px; font-weight:700; margin-top:3px;">${tx.note || (isGave ? 'Credit Given' : 'Payment Received')}</div>
+          <div style="font-size:10px; color:var(--text-muted); margin-top:4px; font-weight:600;">${isGave ? '↑ You Gave' : '↓ You Got'} • ${tx.time}</div>
+        </div>`;
+    }).join('');
+  }
+
+  function addTransaction(type) {
+    const amt = Number(document.getElementById('tx-amount').value);
+    const note = document.getElementById('tx-note').value.trim();
+    if (!amt || amt <= 0) { showToast('Enter valid amount'); return; }
+    const idx = creditParties.findIndex(p => p.id === activePartyId);
+    if (idx === -1) return;
+    creditParties[idx].txs.unshift({
+      id: Date.now(), type, amount: amt, note, deleted: false,
+      time: new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+    });
+    document.getElementById('tx-amount').value = '';
+    document.getElementById('tx-note').value = '';
+    saveAll();
+    showToast(type === 'gave' ? 'Credit Added' : 'Payment Recorded');
+    setTimeout(() => window.scrollTo(0, document.body.scrollHeight), 80);
+  }
+
+  function confirmDeleteTx(txId) {
+    openConfirm('Cross Out Entry?', 'This entry will be marked deleted and excluded from balance.', 'Cross Out', () => {
+      const idx = creditParties.findIndex(p => p.id === activePartyId);
+      if (idx === -1) return;
+      const tIdx = creditParties[idx].txs.findIndex(t => t.id == txId);
+      if (tIdx === -1) return;
+      creditParties[idx].txs[tIdx].deleted = true;
+      saveAll(); showToast('Entry Crossed Out');
+    });
+  }
+
+  function confirmDeleteParty() {
+    openConfirm('Delete Account?', 'Permanently remove this account and all history?', 'Delete', () => {
+      creditParties = creditParties.filter(p => p.id !== activePartyId);
+      saveAll(); closeDetailView(); showToast('Account Deleted');
+    });
+  }
+
+  function sendWhatsAppReminder() {
+    const p = creditParties.find(x => x.id === activePartyId);
+    if (!p) return;
+    const bal = calcStats(p).bal;
+    if (bal <= 0) { showToast('No pending due for this account'); return; }
+    const msg = `Dear ${p.name},\n\nPayment Reminder from *MOBILE MART* (Office Road, Sonamura).\nYour current pending due balance is *₹${bal.toLocaleString('en-IN')}*.\n\nPlease clear the dues at your earliest convenience.\nThank you!\n- D Hossain (6909998882)`;
+    let ph = (p.phone || '').replace(/\D/g, '');
+    if (ph.length === 10) ph = '91' + ph;
+    const enc = encodeURIComponent(msg);
+    const isAndroid = /Android/i.test(navigator.userAgent);
+    if (isAndroid) {
+      window.location.href = ph.length >= 11
+        ? `intent://send?phone=${ph}&text=${enc}#Intent;scheme=whatsapp;package=com.whatsapp;end`
+        : `intent://send?text=${enc}#Intent;scheme=whatsapp;package=com.whatsapp;end`;
+    } else {
+      window.open(ph.length >= 11 ? `https://wa.me/${ph}?text=${enc}` : `https://wa.me/?text=${enc}`, '_blank');
+    }
+  }
+
+  function toggleTheme() {
+    const cur = document.documentElement.getAttribute('data-theme');
+    const next = cur === 'light' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', next);
+    localStorage.setItem('mm_theme_v2', next);
+    updateThemeIcon(next);
+  }
+  function updateThemeIcon(t) {
+    document.getElementById('theme-icon').innerHTML = t === 'dark'
+      ? '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line>'
+      : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.innerText = msg; t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2200);
+  }
+</script>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+  import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDu411vc2ysi5mz1PpLUp4Lw8KIrfPObXE",
+    authDomain: "mobilemart-ghs.firebaseapp.com",
+    projectId: "mobilemart-ghs",
+    storageBucket: "mobilemart-ghs.firebasestorage.app",
+    messagingSenderId: "960083939975",
+    appId: "1:960083939975:web:f2145eac9b880e21781e22"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  const storeDocRef = doc(db, "mobilemart", "storeData");
+  let unsubscribeFirebase = null;
+
+  function applyCloudSnapshot(data) {
+    if (!data) return;
+    if (Array.isArray(data.blockedPhones)) {
+      localStorage.setItem('mm_blocked_phones_v2', JSON.stringify(data.blockedPhones));
+      if (authSession && !ADMIN_PHONES.includes(authSession.phone) && data.blockedPhones.includes(authSession.phone)) {
+        localStorage.removeItem('mm_auth_user_v2');
+        window.location.replace('index.html');
+        return;
+      }
+    }
+    if (Array.isArray(data.staffUsers)) localStorage.setItem('mm_staff_users_v2', JSON.stringify(data.staffUsers));
+
+    if (Number(data.ts) > lastCloudTs) {
+      lastCloudTs = Number(data.ts);
+      localStorage.setItem('mm_cloud_ts_v2', lastCloudTs);
+      if (Array.isArray(data.creditParties)) { creditParties = data.creditParties; localStorage.setItem('mm_credit_parties_v2', JSON.stringify(creditParties)); }
+      if (Array.isArray(data.folderStock)) localStorage.setItem('mm_folder_stock_v2', JSON.stringify(data.folderStock));
+      if (Array.isArray(data.newOrders)) localStorage.setItem('mm_orders_v2', JSON.stringify(data.newOrders));
+      if (Array.isArray(data.cctvPasswords)) localStorage.setItem('mm_cctv_pass_v2', JSON.stringify(data.cctvPasswords));
+      if (Array.isArray(data.savedEstimates)) localStorage.setItem('mm_cctv_estimates_v2', JSON.stringify(data.savedEstimates));
+      if (Array.isArray(data.repairJobs)) localStorage.setItem('mm_repairs_v2', JSON.stringify(data.repairJobs));
+      if (Array.isArray(data.dailyCash)) localStorage.setItem('mm_daily_cash_v2', JSON.stringify(data.dailyCash));
+      renderPartyList();
+      if (isDetailOpen) renderDetailView();
+      setSyncPill('ok', 'UPDATED');
+    } else {
+      setSyncPill('ok', 'SYNCED');
+    }
+  }
+
+  window.pushToCloud = async function() {
+    if (!navigator.onLine) { setSyncPill('offline', 'OFFLINE'); return; }
+    setSyncPill('syncing', 'SYNCING');
+    const ts = Date.now();
+    lastCloudTs = ts;
+    localStorage.setItem('mm_cloud_ts_v2', ts);
+
+    const rawCash = JSON.parse(localStorage.getItem('mm_daily_cash_v2')) || [];
+    const syncSafeCash = rawCash.map(({ photo, ...rest }) => ({ ...rest, hasPhoto: !!photo }));
+
+    const payload = {
+      ts,
+      folderStock: JSON.parse(localStorage.getItem('mm_folder_stock_v2')) || [],
+      newOrders: JSON.parse(localStorage.getItem('mm_orders_v2')) || [],
+      staffUsers: JSON.parse(localStorage.getItem('mm_staff_users_v2')) || [],
+      blockedPhones: JSON.parse(localStorage.getItem('mm_blocked_phones_v2')) || [],
+      creditParties,
+      cctvPasswords: JSON.parse(localStorage.getItem('mm_cctv_pass_v2')) || [],
+      savedEstimates: JSON.parse(localStorage.getItem('mm_cctv_estimates_v2')) || [],
+      repairJobs: JSON.parse(localStorage.getItem('mm_repairs_v2')) || [],
+      dailyCash: syncSafeCash
+    };
+
+    try { await setDoc(storeDocRef, payload, { merge: true }); setSyncPill('ok', 'SYNCED'); }
+    catch (e) { setSyncPill('offline', 'ERR'); }
+  };
+
+  window.pullFromCloud = async function(showMsg = false) {
+    if (!navigator.onLine) { setSyncPill('offline', 'OFFLINE'); return; }
+    if (showMsg) setSyncPill('syncing', 'CHECKING');
+    try {
+      const snap = await getDoc(storeDocRef);
+      if (snap.exists() && Number(snap.data().ts) > lastCloudTs) { applyCloudSnapshot(snap.data()); return; }
+      setSyncPill('ok', 'SYNCED');
+      if (showMsg) showToast('Already Up to Date');
+    } catch (e) { setSyncPill('offline', 'OFFLINE'); }
+  };
+
+  window.startFirebaseListener = function() {
+    if (unsubscribeFirebase) return;
+    unsubscribeFirebase = onSnapshot(storeDocRef, (snap) => {
+      if (snap.exists()) applyCloudSnapshot(snap.data());
+      else setSyncPill('ok', 'SYNCED');
+    });
+  };
+
+  if (localStorage.getItem('mm_auto_sync_v2') !== 'false') window.startFirebaseListener();
+</script>
+</body>
+</html>

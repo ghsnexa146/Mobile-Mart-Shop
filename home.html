@@ -1,0 +1,2361 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Mobile Mart - Home Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-2: #f1f5f9;
+    --primary: #dc2626;
+    --primary-dark: #991b1b;
+    --primary-soft: rgba(220, 38, 38, 0.10);
+    --text: #0f172a;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+    --success: #16a34a;
+    --warning: #d97706;
+    --danger: #dc2626;
+    --shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+    --ui-scale: 1;
+    --container-max: 720px;
+  }
+
+  [data-theme="dark"] {
+    --bg: #09090b;
+    --surface: #18181b;
+    --surface-2: #27272a;
+    --primary: #ef4444;
+    --primary-dark: #b91c1c;
+    --primary-soft: rgba(239, 68, 68, 0.15);
+    --text: #fafafa;
+    --text-muted: #a1a1aa;
+    --border: #27272a;
+    --shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  input, textarea, select {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  html {
+    font-size: calc(16px * var(--ui-scale));
+    min-height: 100vh;
+    background-color: var(--bg);
+    color: var(--text);
+    overflow-x: hidden;
+  }
+
+  body {
+    min-height: 100vh;
+    background-color: var(--bg);
+    color: var(--text);
+    transition: background-color 0.25s ease, color 0.25s ease, opacity 0.2s ease;
+    padding-bottom: 92px;
+  }
+
+  body.page-leaving { opacity: 0; }
+
+  @keyframes pageEnterFade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes cardCascade {
+    from { opacity: 0; transform: translateY(14px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes spinIcon { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  @keyframes sheetSlideUp {
+    from { opacity: 0; transform: translateY(45px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes modalPopIn {
+    from { opacity: 0; transform: scale(0.92); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  header {
+    background: var(--surface);
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    border-bottom: 1.5px solid var(--border);
+  }
+  .header-left { display: flex; align-items: center; gap: 10px; }
+  .header-logo {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    padding: 3px;
+    object-fit: contain;
+    flex-shrink: 0;
+  }
+  .back-btn {
+    display: none;
+    background: var(--primary-soft);
+    border: none;
+    color: var(--primary);
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.12s ease;
+  }
+  .back-btn:active { transform: scale(0.88); }
+  .brand-title { font-size: 17px; font-weight: 900; color: var(--text); display: flex; align-items: center; gap: 6px; }
+  .cloud-badge {
+    font-size: 9.5px;
+    padding: 2px 7px;
+    border-radius: 20px;
+    background: rgba(22, 163, 74, 0.14);
+    color: var(--success);
+    font-weight: 800;
+  }
+  .cloud-badge.syncing { background: rgba(217, 119, 6, 0.15); color: var(--warning); }
+  .cloud-badge.offline { background: var(--primary-soft); color: var(--danger); }
+  .brand-sub { font-size: 11px; color: var(--text-muted); font-weight: 500; }
+  .icon-btn {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.12s ease;
+  }
+  .icon-btn:active { transform: scale(0.88); }
+  .spinning { animation: spinIcon 0.8s linear infinite; }
+
+  .view {
+    display: none;
+    width: 100%;
+    max-width: var(--container-max);
+    margin: 0 auto;
+    padding: 15px;
+  }
+  .view.active {
+    display: block;
+    animation: pageEnterFade 0.22s ease both;
+  }
+  .view.active .anim {
+    animation: cardCascade 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .view.active .anim:nth-child(1) { animation-delay: 0.02s; }
+  .view.active .anim:nth-child(2) { animation-delay: 0.05s; }
+  .view.active .anim:nth-child(3) { animation-delay: 0.08s; }
+  .view.active .anim:nth-child(4) { animation-delay: 0.11s; }
+  .view.active .anim:nth-child(5) { animation-delay: 0.14s; }
+  .view.active .anim:nth-child(6) { animation-delay: 0.17s; }
+  .view.active .anim:nth-child(7) { animation-delay: 0.20s; }
+
+  .hero-card {
+    background: linear-gradient(135deg, #b91c1c, #dc2626 60%, #ef4444);
+    color: #ffffff;
+    border-radius: 20px;
+    padding: 18px;
+    margin-bottom: 16px;
+    box-shadow: 0 10px 24px rgba(220, 38, 38, 0.24);
+  }
+  .hero-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 14px;
+    background: rgba(0, 0, 0, 0.18);
+    border-radius: 14px;
+    padding: 10px;
+  }
+  .hero-stat-label { font-size: 9.5px; opacity: 0.88; font-weight: 700; text-transform: uppercase; }
+  .hero-stat-val { font-size: 18px; font-weight: 900; margin-top: 2px; }
+
+  .section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .section-title { font-size: 12px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.6px; }
+
+  .folder-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 11px;
+    margin-bottom: 16px;
+  }
+  @media (min-width: 680px) {
+    .folder-grid { grid-template-columns: repeat(4, 1fr); }
+  }
+  .folder-card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 18px;
+    padding: 15px 14px;
+    cursor: pointer;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s, box-shadow 0.2s;
+  }
+  .folder-card:active {
+    transform: scale(0.94);
+    border-color: var(--primary);
+    box-shadow: 0 2px 8px rgba(220, 38, 38, 0.18);
+  }
+  .folder-card.ext-repair { border-bottom: 3.5px solid #d97706; }
+  .folder-card.ext-credit { border-bottom: 3.5px solid #16a34a; }
+  .folder-card.ext-cctv { border-bottom: 3.5px solid #0284c7; }
+
+  .folder-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+  .folder-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 13px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .folder-icon.amber { background: rgba(217, 119, 6, 0.12); color: #d97706; }
+  .folder-icon.green { background: rgba(22, 163, 74, 0.12); color: #16a34a; }
+  .folder-icon.blue { background: rgba(2, 132, 199, 0.12); color: #0284c7; }
+
+  .folder-count {
+    font-size: 11.5px;
+    font-weight: 800;
+    background: var(--surface-2);
+    color: var(--text);
+    padding: 3px 9px;
+    border-radius: 20px;
+  }
+  .folder-name { font-size: 15px; font-weight: 900; color: var(--text); }
+  .folder-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; font-weight: 600; }
+
+  .review-banner {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-left: 4.5px solid #f59e0b;
+    border-radius: 18px;
+    padding: 14px 15px;
+    margin-bottom: 11px;
+    box-shadow: var(--shadow);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    cursor: pointer;
+    transition: transform 0.14s ease, border-color 0.2s;
+  }
+  .review-banner:active { transform: scale(0.97); border-color: #f59e0b; }
+  .g-badge-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 13px;
+    background: rgba(245, 158, 11, 0.14);
+    color: #d97706;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 20px;
+    font-weight: 900;
+  }
+  .review-cta-pill {
+    background: linear-gradient(135deg, #d97706, #f59e0b);
+    color: #ffffff;
+    font-size: 11.5px;
+    font-weight: 900;
+    padding: 8px 12px;
+    border-radius: 11px;
+    white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(245, 158, 11, 0.28);
+  }
+
+  .social-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 9px;
+    margin-bottom: 18px;
+  }
+  .social-tile {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 16px;
+    padding: 12px 8px;
+    text-align: center;
+    cursor: pointer;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    transition: transform 0.14s ease, border-color 0.2s;
+  }
+  .social-tile:active { transform: scale(0.94); border-color: var(--primary); }
+  .soc-icon-box {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+  }
+  .soc-ig { background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%); }
+  .soc-fb { background: #1877f2; }
+  .soc-ghs { background: linear-gradient(135deg, #0f172a, #dc2626); }
+  .soc-title { font-size: 11.5px; font-weight: 900; color: var(--text); line-height: 1.2; }
+  .soc-sub { font-size: 9.5px; font-weight: 700; color: var(--text-muted); }
+
+  .fab-btn {
+    position: fixed !important;
+    bottom: 84px !important;
+    right: 18px !important;
+    top: auto !important;
+    height: 54px;
+    min-width: 54px;
+    padding: 0 18px;
+    border-radius: 27px;
+    background: linear-gradient(135deg, #b91c1c, #dc2626);
+    color: #ffffff;
+    border: none;
+    box-shadow: 0 8px 22px rgba(220, 38, 38, 0.42);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    z-index: 95;
+  }
+  .fab-btn:active { transform: scale(0.92); }
+
+  .sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(9, 9, 11, 0.62);
+    backdrop-filter: blur(4px);
+    z-index: 900;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .sheet-card {
+    background: var(--surface);
+    border-top: 3px solid var(--primary);
+    border-radius: 24px 24px 0 0;
+    padding: 20px 18px 26px 18px;
+    width: 100%;
+    max-width: 480px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.25);
+    animation: sheetSlideUp 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .sheet-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .close-sheet-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    border: none;
+    background: var(--surface-2);
+    color: var(--text);
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .center-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(9, 9, 11, 0.72);
+    backdrop-filter: blur(5px);
+    z-index: 960;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+  }
+  .qr-popup-card {
+    background: var(--surface);
+    border-top: 4.5px solid #f59e0b;
+    border-radius: 24px;
+    padding: 20px 18px;
+    width: 100%;
+    max-width: 350px;
+    text-align: center;
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.38);
+    animation: modalPopIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .qr-frame {
+    background: #ffffff;
+    border: 2px solid var(--border);
+    border-radius: 18px;
+    padding: 12px;
+    margin: 14px auto;
+    width: 220px;
+    height: 220px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+  }
+  .qr-frame img { width: 100%; height: 100%; object-fit: contain; border-radius: 10px; }
+
+  .sug-list {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    margin-top: 4px;
+    background: var(--surface);
+    border: 1.5px solid var(--primary);
+    border-radius: 12px;
+    max-height: 175px;
+    overflow-y: auto;
+    z-index: 980;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.22);
+    display: none;
+  }
+  .sug-row {
+    padding: 9px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+  }
+  .sug-row:last-child { border-bottom: none; }
+  .sug-row:active { background: var(--primary-soft); }
+  .sug-brand {
+    font-size: 9.5px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--surface-2);
+    color: var(--text-muted);
+    text-transform: uppercase;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 15px;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow);
+  }
+  .form-group { margin-bottom: 12px; position: relative; }
+  label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 5px; color: var(--text-muted); }
+  input, select, textarea {
+    width: 100%;
+    padding: 11px 12px;
+    border-radius: 11px;
+    border: 1.5px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    outline: none;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+
+  .btn {
+    width: 100%;
+    padding: 12.5px;
+    border: none;
+    border-radius: 12px;
+    background: var(--primary);
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: transform 0.12s ease;
+  }
+  .btn:active { transform: scale(0.96); opacity: 0.92; }
+  .btn-dark { background: #0f172a; color: #ffffff; }
+  [data-theme="dark"] .btn-dark { background: #fafafa; color: #09090b; }
+  .btn-success { background: var(--success); color: #ffffff; }
+  .btn-outline { background: var(--surface); border: 1.5px solid var(--border); color: var(--text); }
+  .btn-sm { padding: 7px 12px; font-size: 12px; width: auto; border-radius: 9px; }
+
+  .stock-row {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--primary);
+    border-radius: 15px;
+    padding: 13px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: var(--shadow);
+  }
+  .item-title { font-size: 15px; font-weight: 800; }
+  .item-meta { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+  .tag-pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 10.5px;
+    font-weight: 800;
+    background: var(--primary-soft);
+    color: var(--primary);
+    margin-right: 4px;
+    margin-top: 4px;
+  }
+  .tag-pill.gray { background: var(--surface-2); color: var(--text); }
+  .tag-pill.green { background: rgba(22, 163, 74, 0.14); color: var(--success); }
+  .tag-pill.amber { background: rgba(217, 119, 6, 0.15); color: var(--warning); }
+
+  .qty-box { display: flex; align-items: center; gap: 7px; }
+  .qty-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 18px;
+    font-weight: 900;
+    cursor: pointer;
+  }
+  .qty-btn:active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+  .seg-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    background: var(--surface-2);
+    padding: 4px;
+    border-radius: 13px;
+    margin-bottom: 14px;
+    gap: 4px;
+  }
+  .seg-tab {
+    padding: 9px 6px;
+    text-align: center;
+    font-size: 12.5px;
+    font-weight: 800;
+    border-radius: 10px;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .seg-tab.active {
+    background: var(--primary);
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(220, 38, 38, 0.25);
+  }
+
+  .settings-banner {
+    background: linear-gradient(135deg, #18181b, #b91c1c 65%, #dc2626);
+    color: #ffffff;
+    border-radius: 20px;
+    padding: 18px;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    box-shadow: 0 8px 22px rgba(220, 38, 38, 0.24);
+  }
+  .settings-logo-box {
+    width: 58px;
+    height: 58px;
+    border-radius: 16px;
+    background: #ffffff;
+    padding: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .settings-logo-box img { width: 100%; height: 100%; object-fit: contain; }
+  .set-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .set-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .set-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .set-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .set-title { font-size: 14px; font-weight: 800; }
+  .set-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+  .admin-card { border: 1.5px solid var(--primary); }
+
+  .admin-note-preview {
+    background: var(--bg);
+    border: 1px dashed var(--primary);
+    border-radius: 11px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+    color: var(--text);
+    line-height: 1.45;
+    margin-top: 8px;
+    white-space: pre-wrap;
+  }
+
+  .switch { position: relative; display: inline-block; width: 48px; height: 26px; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider { position: absolute; cursor: pointer; inset: 0; background: var(--surface-2); border: 1px solid var(--border); transition: 0.3s; border-radius: 34px; }
+  .slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 2px; bottom: 2px; background: #ffffff; transition: 0.3s; border-radius: 50%; }
+  input:checked + .slider { background: var(--primary); border-color: var(--primary); }
+  input:checked + .slider:before { transform: translateX(22px); }
+
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 66px;
+    background: var(--surface);
+    border-top: 1.5px solid var(--border);
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    z-index: 100;
+    padding: 0 4px;
+  }
+  .nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    color: var(--text-muted);
+    font-size: 10px;
+    font-weight: 800;
+    background: none;
+    border: none;
+    cursor: pointer;
+    flex: 1;
+    height: 100%;
+    transition: transform 0.12s ease, color 0.2s;
+  }
+  .nav-item:active { transform: scale(0.9); }
+  .nav-item.active { color: var(--primary); }
+
+  .nav-center-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    height: 100%;
+  }
+  .nav-round-cash {
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #b91c1c, #dc2626);
+    color: #ffffff;
+    border: 3.5px solid var(--surface);
+    box-shadow: 0 6px 18px rgba(220, 38, 38, 0.38);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin-top: -22px;
+    cursor: pointer;
+  }
+  .nav-round-cash:active { transform: scale(0.9); }
+  .nav-cash-label { font-size: 9.5px; font-weight: 900; color: var(--primary); margin-top: 2px; }
+
+  #confirm-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(9, 9, 11, 0.65);
+    backdrop-filter: blur(4px);
+    z-index: 9800;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .modal-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 22px;
+    width: 100%;
+    max-width: 330px;
+    text-align: center;
+  }
+
+  #toast {
+    position: fixed;
+    top: 72px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-14px);
+    background: #0f172a;
+    color: #ffffff;
+    padding: 9px 18px;
+    border-radius: 24px;
+    font-size: 12.5px;
+    font-weight: 700;
+    opacity: 0;
+    pointer-events: none;
+    transition: 0.25s ease;
+    z-index: 9950;
+    white-space: nowrap;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<div id="confirm-modal">
+  <div class="modal-card">
+    <h4 style="font-size:17px; font-weight:900;" id="modal-title">Confirm Action</h4>
+    <p style="font-size:13px; color:var(--text-muted); margin-top:6px;" id="modal-msg">Are you sure?</p>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:18px;">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn" id="modal-confirm-btn">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<div class="center-modal-backdrop" id="review-qr-modal" onclick="if(event.target===this) closeReviewQrModal()">
+  <div class="qr-popup-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+      <span style="font-size:12px; font-weight:900; color:#d97706; background:rgba(245, 158, 11, 0.14); padding:4px 10px; border-radius:20px;">★ GOOGLE REVIEW</span>
+      <button class="close-sheet-btn" onclick="closeReviewQrModal()">✕</button>
+    </div>
+
+    <div style="font-size:18px; font-weight:900; color:var(--text); margin-top:6px;">Mobile Mart - Sonamura</div>
+    <div style="font-size:12px; color:var(--text-muted); font-weight:600; margin-top:2px;">Scan QR code with another phone to rate us 5★</div>
+
+    <div class="qr-frame">
+      <img src="qr.jpg" alt="Review QR Code" onerror="this.alt='qr.jpg not found';">
+    </div>
+
+    <div style="font-size:11px; color:var(--text-muted); font-weight:700; margin-bottom:12px;">
+      Point your phone camera at this QR code
+    </div>
+
+    <div style="display:grid; grid-template-columns:1.4fr 1fr; gap:8px;">
+      <button class="btn btn-success" onclick="shareReviewQrLink()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
+        <span>Share Link</span>
+      </button>
+      <button class="btn btn-outline" onclick="closeReviewQrModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<header>
+  <div class="header-left">
+    <button class="back-btn" id="header-back" onclick="goBack()">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="15 18 9 12 15 6"></polyline></svg>
+    </button>
+    <img src="logo.png" class="header-logo" id="header-logo-img" alt="MM" onerror="this.style.display='none';">
+    <div>
+      <div class="brand-title">
+        <span id="header-title">Mobile Mart</span>
+        <span class="cloud-badge" id="cloud-pill">SYNCED</span>
+      </div>
+      <div class="brand-sub" id="header-sub">Office Road, Sonamura</div>
+    </div>
+  </div>
+  <div style="display:flex; gap:7px;">
+    <!-- Top Right PDF Button (Shown inside Orders & Stock Folders) -->
+    <button class="btn btn-sm" id="header-pdf-btn" style="display:none; background:var(--primary-soft); color:var(--primary);" onclick="handleHeaderPdfClick()">PDF</button>
+    <button class="icon-btn" onclick="pullFromFirebaseCloud(true)" title="Sync Now">
+      <svg id="sync-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+        <polyline points="23 4 23 10 17 10"></polyline>
+        <polyline points="1 20 1 14 7 14"></polyline>
+        <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+      </svg>
+    </button>
+    <button class="icon-btn" onclick="toggleTheme()" title="Switch Theme">
+      <svg id="theme-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<!-- 1. DASHBOARD VIEW -->
+<div id="view-home" class="view active">
+  <div class="hero-card anim">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <div style="font-size:10.5px; font-weight:800; opacity:0.88; letter-spacing:0.6px;" id="dash-role-tag">STORE OVERVIEW</div>
+        <div style="font-size:20px; font-weight:900; margin-top:2px;">Mobile Mart Hub</div>
+      </div>
+      <button onclick="openSection('stock')" style="background:#ffffff; color:#dc2626; border:none; padding:8px 13px; border-radius:11px; font-size:12px; font-weight:900; cursor:pointer;">All Stock →</button>
+    </div>
+    <div class="hero-grid">
+      <div onclick="openSection('stock')">
+        <div class="hero-stat-label">Total Stock</div>
+        <div class="hero-stat-val" id="dash-total-qty">0</div>
+      </div>
+      <div onclick="openSection('orders')">
+        <div class="hero-stat-label">Pending Orders</div>
+        <div class="hero-stat-val" id="dash-pending-orders">0</div>
+      </div>
+      <div onclick="openSection('stock')">
+        <div class="hero-stat-label">Total Folders</div>
+        <div class="hero-stat-val">8</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-head anim">
+    <span class="section-title">Quick Access</span>
+    <span onclick="openSection('stock')" style="font-size:12px; font-weight:800; color:var(--primary); cursor:pointer;">All 8 Folders →</span>
+  </div>
+
+  <div class="folder-grid anim">
+    <div class="folder-card" onclick="openFolder('display')">
+      <div class="folder-top">
+        <div class="folder-icon">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+        </div>
+        <span class="folder-count" id="dash-display-qty">0 pcs</span>
+      </div>
+      <div>
+        <div class="folder-name">Display</div>
+        <div class="folder-sub">Model • Qnty</div>
+      </div>
+    </div>
+
+    <div class="folder-card ext-repair" onclick="openExternalPage('repair.html')">
+      <div class="folder-top">
+        <div class="folder-icon amber">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>
+        </div>
+        <span class="folder-count" style="color:#d97706;">OPEN →</span>
+      </div>
+      <div>
+        <div class="folder-name">Repair</div>
+        <div class="folder-sub">Mobile Service & Jobs</div>
+      </div>
+    </div>
+
+    <div class="folder-card ext-credit" onclick="openExternalPage('cradit.html')">
+      <div class="folder-top">
+        <div class="folder-icon green">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+        </div>
+        <span class="folder-count" style="color:#16a34a;">OPEN →</span>
+      </div>
+      <div>
+        <div class="folder-name">Credit Book</div>
+        <div class="folder-sub">Customer & Due Ledger</div>
+      </div>
+    </div>
+
+    <div class="folder-card ext-cctv" onclick="openExternalPage('cctv.html')">
+      <div class="folder-top">
+        <div class="folder-icon blue">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16.75 12h3.632a1 1 0 0 1 .894 1.447l-2.034 4.069a1 1 0 0 1-1.708.134l-2.124-2.97"/>
+            <path d="M17.106 9.053a1 1 0 0 1 .447 1.341l-3.106 6.211a1 1 0 0 1-1.342.447L3.61 12.3a2.92 2.92 0 0 1-1.3-3.91L3.69 5.6a2.92 2.92 0 0 1 3.92-1.3z"/>
+            <path d="M2 19h3.76a2 2 0 0 0 1.8-1.1L9 15"/>
+            <path d="M2 21v-4"/>
+            <path d="M7 9h.01"/>
+          </svg>
+        </div>
+        <span class="folder-count" style="color:#0284c7;">OPEN →</span>
+      </div>
+      <div>
+        <div class="folder-name">CCTV Camera</div>
+        <div class="folder-sub">Estimator & Password</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-head anim">
+    <span class="section-title">Customer Review & Social Hub</span>
+  </div>
+
+  <div class="review-banner anim" onclick="openReviewQrModal()">
+    <div style="display:flex; align-items:center; gap:12px; min-width:0;">
+      <div class="g-badge-icon">★</div>
+      <div style="min-width:0;">
+        <div style="font-size:14.5px; font-weight:900; color:var(--text);">Rate Us on Google</div>
+        <div style="font-size:11px; color:var(--text-muted); font-weight:600; margin-top:2px;">Mobile Mart - Sonamura • Scan QR</div>
+      </div>
+    </div>
+    <span class="review-cta-pill">Show QR →</span>
+  </div>
+
+  <div class="social-grid anim">
+    <div class="social-tile" onclick="openExternalUrl('https://www.instagram.com/mobilemart.co.in?fqnt=cDdmazJjNG91dGly')">
+      <div class="soc-icon-box soc-ig">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
+      </div>
+      <div>
+        <div class="soc-title">Instagram</div>
+        <div class="soc-sub">Mobile Mart</div>
+      </div>
+    </div>
+
+    <div class="social-tile" onclick="openExternalUrl('https://www.facebook.com/share/1ChbFAc9gv/')">
+      <div class="soc-icon-box soc-fb">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path></svg>
+      </div>
+      <div>
+        <div class="soc-title">Facebook</div>
+        <div class="soc-sub">Official Page</div>
+      </div>
+    </div>
+
+    <div class="social-tile" onclick="openExternalUrl('https://www.instagram.com/ghum.heen.shopno?cnvx=MXdsNWtzcHRkcnpuNw==')">
+      <div class="soc-icon-box soc-ghs">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
+      </div>
+      <div>
+        <div class="soc-title">Ghum Heen</div>
+        <div class="soc-sub">Shopno IG</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-head anim">
+    <span class="section-title">Pending Orders</span>
+    <span onclick="openSection('orders')" style="font-size:12px; font-weight:800; color:var(--primary); cursor:pointer;">View All →</span>
+  </div>
+  <div id="home-orders-preview" class="anim"></div>
+</div>
+
+<!-- 2. STOCK FOLDERS VIEW -->
+<div id="view-stock" class="view">
+  <div class="anim" style="margin-bottom:12px;">
+    <input type="text" id="global-stock-search" autocomplete="off" placeholder="Search any model across all 8 folders..." oninput="renderGlobalSearch()">
+  </div>
+  <div id="global-search-results" class="anim" style="display:none; margin-bottom:14px;"></div>
+
+  <div id="folders-container" class="anim">
+    <div class="section-head">
+      <span class="section-title">Parts Stock Folders (8 Categories)</span>
+      <button class="btn btn-sm" style="background:var(--primary-soft); color:var(--primary);" onclick="downloadStockPdf('all')">All Stock PDF</button>
+    </div>
+    <div class="folder-grid" id="all-folders-grid"></div>
+  </div>
+</div>
+
+<!-- FOLDER DETAIL VIEW (WITH 1-CLICK PDF BUTTON NEXT TO QNTY BADGE) -->
+<div id="view-folder-detail" class="view">
+  <div class="anim" style="display:flex; gap:8px; align-items:center; margin-bottom:12px;">
+    <input type="text" id="folder-filter-input" autocomplete="off" placeholder="Search model inside this folder..." oninput="renderFolderItems()" style="flex:1;">
+    <span class="tag-pill" id="folder-total-badge" style="padding:10px 12px; font-size:12px; margin:0; white-space:nowrap;">0 Qnty</span>
+    <button class="btn btn-sm" style="padding:10px 12px; white-space:nowrap;" onclick="downloadStockPdf(activeFolderKey)" title="Download Folder Stock PDF">PDF ↓</button>
+  </div>
+
+  <div id="folder-items-list" class="anim"></div>
+</div>
+
+<button class="fab-btn" id="fab-stock-add" onclick="openStockSheet()">
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+  <span>Add Item</span>
+</button>
+
+<div class="sheet-backdrop" id="stock-sheet-backdrop" onclick="if(event.target===this) closeStockSheet()">
+  <div class="sheet-card">
+    <div class="sheet-header">
+      <span style="font-size:16px; font-weight:900; color:var(--primary);" id="folder-form-title">+ Add Item</span>
+      <button class="close-sheet-btn" onclick="closeStockSheet()">✕</button>
+    </div>
+
+    <input type="hidden" id="item-edit-id">
+
+    <div class="form-group">
+      <label>Phone Model Name *</label>
+      <input type="text" id="item-model" autocomplete="off" placeholder="Type phone model (e.g. Oppo A3x, Redmi Note 14...)" onfocus="showModelSug('item-model', 'model-sug-stock')" oninput="showModelSug('item-model', 'model-sug-stock')">
+      <div class="sug-list" id="model-sug-stock"></div>
+    </div>
+
+    <div id="dynamic-folder-fields"></div>
+
+    <div class="form-group">
+      <label>Quantity (Qnty) *</label>
+      <input type="number" id="item-qty" placeholder="Enter quantity" value="1">
+    </div>
+
+    <button class="btn" onclick="saveFolderItem()">Save & Sync Stock</button>
+  </div>
+</div>
+
+<!-- 3. NEW ORDER VIEW -->
+<div id="view-orders" class="view">
+  <div class="seg-tabs anim">
+    <div class="seg-tab active" id="ord-tab-pending" onclick="setOrderFilter('Pending')">Pending Orders</div>
+    <div class="seg-tab" id="ord-tab-done" onclick="setOrderFilter('Completed')">Completed / Arrived</div>
+  </div>
+
+  <div id="orders-list" class="anim"></div>
+</div>
+
+<button class="fab-btn" id="fab-order-add" onclick="openOrderSheet()">
+  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+  <span>New Order</span>
+</button>
+
+<div class="sheet-backdrop" id="order-sheet-backdrop" onclick="if(event.target===this) closeOrderSheet()">
+  <div class="sheet-card">
+    <div class="sheet-header">
+      <span style="font-size:16px; font-weight:900; color:var(--primary);">+ Create New Order</span>
+      <button class="close-sheet-btn" onclick="closeOrderSheet()">✕</button>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1.4fr 1fr; gap:10px;">
+      <div class="form-group">
+        <label>Part / Folder *</label>
+        <select id="ord-category">
+          <option value="Display">Display</option>
+          <option value="Button">Button</option>
+          <option value="Battery">Battery</option>
+          <option value="Cover">Cover</option>
+          <option value="Tempered Glass">Tempered Glass</option>
+          <option value="Back Panel">Back Panel</option>
+          <option value="Middle Frame">Middle Frame</option>
+          <option value="Sim Tray">Sim Tray</option>
+          <option value="Smartphone / Other">Smartphone / Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Quantity *</label>
+        <input type="number" id="ord-qty" value="1" min="1">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Model & Variant Details *</label>
+      <input type="text" id="ord-model" autocomplete="off" placeholder="Type model name (e.g. Samsung A55, Realme 15 Pro...)" onfocus="showModelSug('ord-model', 'model-sug-order')" oninput="showModelSug('ord-model', 'model-sug-order')">
+      <div class="sug-list" id="model-sug-order"></div>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+      <div class="form-group">
+        <label>Customer Name</label>
+        <input type="text" id="ord-customer" placeholder="Optional">
+      </div>
+      <div class="form-group">
+        <label>Customer Phone</label>
+        <input type="tel" id="ord-phone" placeholder="Mobile number">
+      </div>
+    </div>
+
+    <button class="btn" onclick="saveNewOrder()">Save New Order</button>
+  </div>
+</div>
+
+<!-- ADMIN MODALS -->
+<div class="sheet-backdrop" id="staff-sheet-backdrop" onclick="if(event.target===this) closeStaffSheet()">
+  <div class="sheet-card">
+    <div class="sheet-header">
+      <span style="font-size:16px; font-weight:900; color:var(--primary);">+ Add Authorized Staff</span>
+      <button class="close-sheet-btn" onclick="closeStaffSheet()">✕</button>
+    </div>
+    <div class="form-group"><label>Staff Full Name *</label><input type="text" id="new-staff-name" placeholder="e.g. Rahim Mia"></div>
+    <div class="form-group"><label>10-Digit Mobile Number *</label><input type="tel" id="new-staff-phone" maxlength="10" inputmode="numeric" placeholder="Enter 10-digit number"></div>
+    <button class="btn" onclick="addStaffMember()">Allow Staff Login & Sync</button>
+  </div>
+</div>
+
+<div class="sheet-backdrop" id="admin-pass-sheet" onclick="if(event.target===this) closeAdminPassSheet()">
+  <div class="sheet-card">
+    <div class="sheet-header">
+      <span style="font-size:16px; font-weight:900; color:var(--primary);">Admin Login Password</span>
+      <button class="close-sheet-btn" onclick="closeAdminPassSheet()">✕</button>
+    </div>
+    <div style="font-size:12px; color:var(--text-muted); margin-bottom:12px; line-height:1.45;">
+      Set a password for <strong id="pass-sheet-phone" style="color:var(--text);">+91 XXXXXXXXXX</strong>.
+    </div>
+    <div class="form-group"><label>New Admin Password *</label><input type="text" id="set-admin-pass-val" placeholder="Enter new password (min 4 characters)"></div>
+    <div style="display:grid; grid-template-columns:1.4fr 1fr; gap:8px;">
+      <button class="btn" onclick="saveAdminPassword()">Save Password</button>
+      <button class="btn btn-outline" style="color:var(--danger);" onclick="removeAdminPassword()">Remove Pass</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet-backdrop" id="admin-note-sheet" onclick="if(event.target===this) closeAdminNoteSheet()">
+  <div class="sheet-card">
+    <div class="sheet-header">
+      <span style="font-size:16px; font-weight:900; color:var(--primary);">Admin Private Note</span>
+      <button class="close-sheet-btn" onclick="closeAdminNoteSheet()">✕</button>
+    </div>
+    <div class="form-group"><textarea id="admin-note-textarea" rows="5" placeholder="Write your important note here..."></textarea></div>
+    <div style="display:grid; grid-template-columns:1.5fr 1fr; gap:8px;">
+      <button class="btn" onclick="saveAdminPrivateNote()">Save Note</button>
+      <button class="btn btn-outline" style="color:var(--danger);" onclick="clearAdminPrivateNote()">Clear</button>
+    </div>
+  </div>
+</div>
+
+<!-- 4. SETTINGS, ADMIN PANEL, GOOGLE DRIVE BACKUP & DISPLAY SCALE VIEW -->
+<div id="view-settings" class="view">
+  <div class="settings-banner anim">
+    <div class="settings-logo-box">
+      <img src="logo.png" alt="MM" onerror="this.style.display='none';">
+    </div>
+    <div>
+      <div style="font-size:19px; font-weight:900;">MOBILE MART</div>
+      <div style="font-size:12px; opacity:0.92; margin-top:2px;">Office Road, Sonamura, Tripura</div>
+      <div style="font-size:11px; opacity:0.85; margin-top:4px; font-weight:800;" id="logged-in-badge">Logged in as: User</div>
+    </div>
+  </div>
+
+  <!-- ADMIN ONLY PANEL -->
+  <div class="card admin-card anim" id="admin-panel-section" style="display:none;">
+    <div class="set-head">
+      <div class="set-icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+      </div>
+      <div style="flex:1;">
+        <div style="font-size:14.5px; font-weight:900; color:var(--primary);">Admin Panel • Security & Staff</div>
+        <div style="font-size:11px; color:var(--text-muted);">Manage Admin Password, Notes & Shop Staff</div>
+      </div>
+      <button class="btn btn-sm" onclick="openStaffSheet()">+ Add Staff</button>
+    </div>
+
+    <div class="set-row" style="background:var(--surface-2); padding:10px 12px; border-radius:12px; margin-bottom:10px; border:none;">
+      <div>
+        <div class="set-title">Admin Login Password</div>
+        <div class="set-sub" id="admin-pass-status-txt">Not set (Direct login active)</div>
+      </div>
+      <button class="btn btn-dark btn-sm" onclick="openAdminPassSheet()">Set / Edit</button>
+    </div>
+
+    <div style="background:var(--surface-2); padding:11px 12px; border-radius:12px; margin-bottom:12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <div class="set-title">Note (Admin Important Info)</div>
+          <div class="set-sub">Private notes visible only to Admin</div>
+        </div>
+        <button class="btn btn-sm" onclick="openAdminNoteSheet()">Edit Note</button>
+      </div>
+      <div id="admin-note-display" class="admin-note-preview" style="display:none;"></div>
+    </div>
+
+    <div id="admin-staff-list"></div>
+
+    <div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--border); display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+      <button class="btn btn-outline btn-sm" style="width:100%;" onclick="clearBlockedList()">Clear Blocklist</button>
+      <button class="btn btn-sm" style="width:100%; background:var(--surface-2); color:var(--danger); border:1px solid var(--border);" onclick="confirmAdminReset()">Reset Local Data</button>
+    </div>
+  </div>
+
+  <!-- Display & Font Size Control (Auto / Manual) -->
+  <div class="card anim">
+    <div class="set-head">
+      <div class="set-icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+      </div>
+      <div>
+        <div style="font-size:14.5px; font-weight:900;">Display & Screen Scaling</div>
+        <div style="font-size:11px; color:var(--text-muted);">Auto or Manual Font & Browser Width</div>
+      </div>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+      <div class="form-group" style="margin-bottom:0;">
+        <label>Font Size</label>
+        <select id="ui-font-select" onchange="updateUiScalePrefs()">
+          <option value="1">Auto / Normal (100%)</option>
+          <option value="0.92">Compact (92%)</option>
+          <option value="1.08">Large (108%)</option>
+          <option value="1.15">Extra Large (115%)</option>
+        </select>
+      </div>
+      <div class="form-group" style="margin-bottom:0;">
+        <label>Screen Layout</label>
+        <select id="ui-width-select" onchange="updateUiScalePrefs()">
+          <option value="720px">Auto (Mobile & PC)</option>
+          <option value="480px">Mobile Compact</option>
+          <option value="1040px">PC Wide View</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cloud Sync Control -->
+  <div class="card anim">
+    <div class="set-head">
+      <div class="set-icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path></svg>
+      </div>
+      <div>
+        <div style="font-size:14.5px; font-weight:900;">Cloud Sync</div>
+        <div style="font-size:11px; color:var(--text-muted);" id="last-sync-label">Live Multi-Device Sync Active</div>
+      </div>
+    </div>
+
+    <div class="set-row">
+      <div>
+        <div class="set-title">Auto Real-Time Sync</div>
+        <div class="set-sub">Automatically sync stock & orders across phones</div>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="auto-sync-toggle" checked onchange="toggleAutoSync()">
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px;">
+      <button class="btn btn-outline" onclick="pushToFirebaseCloud('Manual Cloud Backup', true)">Push Backup</button>
+      <button class="btn" onclick="pullFromFirebaseCloud(true)">Pull Latest Data</button>
+    </div>
+  </div>
+
+  <!-- Google Drive & Local Backup Management -->
+  <div class="card anim">
+    <div class="set-head">
+      <div class="set-icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+      </div>
+      <div>
+        <div style="font-size:14.5px; font-weight:900;">Google Drive & Local Backup</div>
+        <div style="font-size:11px; color:var(--text-muted);" id="gdrive-last-label">Save full store backup to Google Drive or Device</div>
+      </div>
+    </div>
+
+    <div class="set-row">
+      <div>
+        <div class="set-title">Auto Daily Drive Snapshot</div>
+        <div class="set-sub">Remind & prepare daily backup file automatically</div>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="gdrive-auto-toggle" onchange="toggleGDriveAuto()">
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px;">
+      <button class="btn btn-success" onclick="backupToGoogleDrive()">Save to Drive</button>
+      <button class="btn btn-outline" onclick="openGoogleDriveFolder()">Open Drive</button>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px;">
+      <button class="btn btn-dark" onclick="exportJsonBackup()">Local JSON</button>
+      <button class="btn btn-outline" onclick="document.getElementById('import-file-input').click()">Restore JSON</button>
+    </div>
+    <input type="file" id="import-file-input" accept=".json" style="display:none;" onchange="importJsonBackup(event)">
+  </div>
+
+  <!-- About Shop Owner & Contact -->
+  <div class="card anim">
+    <div class="set-head">
+      <div class="set-icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+      </div>
+      <div>
+        <div style="font-size:14.5px; font-weight:900;">About Shop & Owner</div>
+        <div style="font-size:11px; color:var(--text-muted);">Official Store & Developer Info</div>
+      </div>
+    </div>
+
+    <div class="set-row">
+      <div><div class="set-title">D Hossain</div><div class="set-sub">Shop Owner & Lead App Developer</div></div>
+      <span class="tag-pill">OWNER</span>
+    </div>
+    <div class="set-row">
+      <div><div class="set-title">+91 6909998882</div><div class="set-sub">Official WhatsApp Support</div></div>
+      <button class="btn btn-success btn-sm" onclick="openWhatsAppDirect('916909998882')">WhatsApp</button>
+    </div>
+    <div class="set-row">
+      <div><div class="set-title">+91 8798705561</div><div class="set-sub">Direct Store Phone</div></div>
+      <a href="tel:8798705561" class="btn btn-sm" style="text-decoration:none;">Call Now</a>
+    </div>
+    <div class="set-row">
+      <div><div class="set-title">ghum-heen-shopno.online</div><div class="set-sub">Brand & Developer Website</div></div>
+      <button class="btn btn-outline btn-sm" onclick="openDeveloperSite()">Visit</button>
+    </div>
+  </div>
+
+  <div class="card anim" style="border-color:var(--primary);">
+    <button class="btn" onclick="confirmLogout()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+      <span>Logout Account</span>
+    </button>
+  </div>
+</div>
+
+<!-- BOTTOM NAVIGATION -->
+<nav class="bottom-nav">
+  <button class="nav-item active" id="nav-home" onclick="openSection('home')">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg>
+    <span>Dashboard</span>
+  </button>
+  <button class="nav-item" id="nav-stock" onclick="openSection('stock')">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+    <span>Stock</span>
+  </button>
+
+  <div class="nav-center-wrap">
+    <button class="nav-round-cash" onclick="openExternalPage('cash.html')" title="Daily Cash">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <path d="M6 3h12"></path><path d="M6 8h12"></path><path d="M6 13l8.5 8"></path><path d="M6 13h3a4 4 0 0 0 0-10"></path>
+      </svg>
+    </button>
+    <span class="nav-cash-label">Cash</span>
+  </div>
+
+  <button class="nav-item" id="nav-orders" onclick="openSection('orders')">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
+    <span>New Order</span>
+  </button>
+  <button class="nav-item" id="nav-settings" onclick="openSection('settings')">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+    <span>Settings</span>
+  </button>
+</nav>
+
+<div id="toast"></div>
+
+<script>
+  const ADMIN_PHONES = ["6909998882", "8798705561"];
+  const GOOGLE_REVIEW_LINK = "https://ghsnexa146.github.io/Review-QR/";
+
+  let authSession = JSON.parse(localStorage.getItem('mm_auth_user_v2') || 'null');
+  if (!authSession || !authSession.phone || !authSession.sessionId) {
+    window.location.replace('index.html');
+  }
+
+  // Apply Display Scale Preferences
+  function applyUiScalePrefs() {
+    const sc = localStorage.getItem('mm_font_scale_v2') || '1';
+    const mw = localStorage.getItem('mm_screen_width_v2') || '720px';
+    document.documentElement.style.setProperty('--ui-scale', sc);
+    document.documentElement.style.setProperty('--container-max', mw);
+  }
+  applyUiScalePrefs();
+
+  function updateUiScalePrefs() {
+    const sc = document.getElementById('ui-font-select').value;
+    const mw = document.getElementById('ui-width-select').value;
+    localStorage.setItem('mm_font_scale_v2', sc);
+    localStorage.setItem('mm_screen_width_v2', mw);
+    applyUiScalePrefs();
+    showToast('Display Updated');
+  }
+
+  document.addEventListener('contextmenu', e => {
+    if (!['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) e.preventDefault();
+  });
+
+  function openExternalUrl(fullUrl) {
+    const isAndroid = /Android/i.test(navigator.userAgent);
+    if (isAndroid) {
+      const clean = fullUrl.replace(/^https?:\/\//i, '');
+      window.location.href = `intent://${clean}#Intent;scheme=https;action=android.intent.action.VIEW;end`;
+    } else {
+      window.open(fullUrl, '_blank');
+    }
+  }
+
+  function openReviewQrModal() { document.getElementById('review-qr-modal').style.display = 'flex'; }
+  function closeReviewQrModal() { document.getElementById('review-qr-modal').style.display = 'none'; }
+  async function shareReviewQrLink() {
+    const shareText = `Thank you for visiting *Mobile Mart - Sonamura*!\nPlease tap the link below to leave us a 5-Star Google Review:\n${GOOGLE_REVIEW_LINK}`;
+    if (navigator.share) {
+      try { await navigator.share({ title: 'Rate Mobile Mart - Sonamura', text: shareText, url: GOOGLE_REVIEW_LINK }); return; } catch (e) {}
+    }
+    const enc = encodeURIComponent(shareText);
+    openExternalUrl(`https://wa.me/?text=${enc}`);
+  }
+
+  // Smartphone Models Database
+  const BRAND_MODELS_RAW = {
+    "OPPO": "A6t Pro, A6t, A6s 5G, A6 Pro 5G, A6 5G, A5 Pro 5G, A5 5G, A3 Pro 5G, A3x 5G, A60, A59 5G, A58, A79 5G, A78, A57, A55, A54, A53, A38, A18, A17, A16, A31, A15, A12, F29 Pro 5G, F27 Pro+ 5G, F25 Pro 5G, F23 5G, F21 Pro, F19 Pro, F17, Reno14 5G, Reno13, Reno12, Reno11, Reno10, Reno8",
+    "Redmi": "Note 15 Pro 5G, Note 15 5G, Note 14 Pro+ 5G, Note 14 Pro 5G, Note 14 5G, Note 13 Pro+, Note 13 Pro, Note 13 5G, Note 12 Pro, Note 12 5G, Note 11, Note 10 Pro, Note 10, Note 9, Note 8, 14C 5G, 13 5G, 13C, 12 5G, 12, 10, 9 Power, 9A, A3, A2",
+    "Poco": "X7 Pro 5G, X7 5G, X6 Pro 5G, X6 5G, X5 Pro, M7 Pro 5G, M6 Pro 5G, M6 5G, C75 5G, C65, C61, C55, F6 5G",
+    "Vivo": "X200 Pro, X200, V50, V40 Pro, V40, V30 Pro, V30, V29, V27, V25, T4x 5G, T3x 5G, T3 5G, Y400 Pro, Y300 5G, Y200, Y100, Y58 5G, Y56 5G, Y28, Y18, Y17s, Y16, Y21, Y20",
+    "Realme": "GT 7 Pro, GT 6T, 14 Pro+, 14 Pro, 13 Pro, 13 5G, 12 Pro, 12x 5G, 11x 5G, P3 Pro, P3 5G, P1 5G, Narzo 80 Pro, Narzo 70 Pro, Narzo 70x, C75, C65, C63, C55, C53, C35, C33",
+    "Samsung": "Galaxy S25 Ultra, Galaxy S24 Ultra, Galaxy S24, Galaxy S23, Galaxy A56, Galaxy A36, Galaxy A26, Galaxy A17, Galaxy A55, Galaxy A35, Galaxy A25, Galaxy A15, Galaxy A06, Galaxy A16, Galaxy A54, Galaxy A34, Galaxy A14, Galaxy A12, Galaxy M35, Galaxy M15, Galaxy M14, Galaxy F15",
+    "Motorola": "Edge 60 Pro, Edge 60 Fusion, Edge 50 Pro, Edge 50 Fusion, Edge 40 Neo, Moto G85 5G, Moto G64 5G, Moto G45 5G, Moto G35 5G, Moto G34 5G",
+    "Infinix": "Hot 50 5G, Hot 40i, Smart 9, Smart 8, Note 50 Pro, Note 40 Pro, GT 20 Pro",
+    "Tecno": "Pova 7 5G, Pova 6 Pro, Spark 30C, Spark 20, Camon 30"
+  };
+
+  const ALL_PHONE_MODELS = [];
+  Object.entries(BRAND_MODELS_RAW).forEach(([brand, csv]) => {
+    csv.split(',').forEach(raw => {
+      const m = raw.trim();
+      if (m) ALL_PHONE_MODELS.push({ brand, label: m.toLowerCase().startsWith(brand.toLowerCase()) ? m : `${brand} ${m}` });
+    });
+  });
+
+  const COVER_TYPES = ["Transparent Clear Cover", "Matte Smoke Case", "Soft Liquid Silicone Cover", "MagSafe Clear Case", "Shockproof Armor Case", "Leather Flip Cover", "6D Chrome Edge Cover"];
+
+  document.addEventListener('click', e => {
+    document.querySelectorAll('.sug-list').forEach(listEl => {
+      if (listEl.parentElement && !listEl.parentElement.contains(e.target)) listEl.style.display = 'none';
+    });
+  });
+
+  function showModelSug(inputId, listId) {
+    const inp = document.getElementById(inputId);
+    const box = document.getElementById(listId);
+    if (!inp || !box) return;
+    const q = inp.value.trim().toLowerCase();
+    const matches = (q === '' ? ALL_PHONE_MODELS.slice(0, 15) : ALL_PHONE_MODELS.filter(x => x.label.toLowerCase().includes(q)).slice(0, 25));
+    if (matches.length === 0) { box.style.display = 'none'; return; }
+    box.innerHTML = matches.map(m => `<div class="sug-row" onclick="pickModelSug('${inputId}', '${listId}', '${m.label.replace(/'/g, "\\'")}')"><span>${m.label}</span><span class="sug-brand">${m.brand}</span></div>`).join('');
+    box.style.display = 'block';
+  }
+  function pickModelSug(inputId, listId, val) { document.getElementById(inputId).value = val; document.getElementById(listId).style.display = 'none'; }
+
+  function showCoverSug() {
+    const inp = document.getElementById('item-v1');
+    const box = document.getElementById('cover-sug-box');
+    if (!inp || !box) return;
+    const q = inp.value.trim().toLowerCase();
+    const matches = q === '' ? COVER_TYPES : COVER_TYPES.filter(c => c.toLowerCase().includes(q));
+    if (matches.length === 0) { box.style.display = 'none'; return; }
+    box.innerHTML = matches.map(c => `<div class="sug-row" onclick="pickCoverSug('${c.replace(/'/g, "\\'")}')"><span>${c}</span><span class="sug-brand">COVER</span></div>`).join('');
+    box.style.display = 'block';
+  }
+  function pickCoverSug(val) { document.getElementById('item-v1').value = val; document.getElementById('cover-sug-box').style.display = 'none'; }
+
+  const STOCK_FOLDERS = [
+    { key: 'display', name: 'Display', sub: 'Model • Qnty' },
+    { key: 'button', name: 'Button', sub: 'Inner/Outer • Power/Vol' },
+    { key: 'battery', name: 'Battery', sub: 'Model • Qnty' },
+    { key: 'cover', name: 'Cover', sub: 'Model • Cover Name • Qnty' },
+    { key: 'glass', name: 'Tempered Glass', sub: 'Normal / Premium' },
+    { key: 'backpanel', name: 'Back Panel', sub: 'Variant • Color • Qnty' },
+    { key: 'middleframe', name: 'Middle Frame', sub: 'Model • Qnty' },
+    { key: 'simtray', name: 'Sim Tray', sub: 'Model • Qnty' }
+  ];
+
+  let folderStock = JSON.parse(localStorage.getItem('mm_folder_stock_v2')) || [];
+  let newOrders = JSON.parse(localStorage.getItem('mm_orders_v2')) || [];
+  let staffUsers = JSON.parse(localStorage.getItem('mm_staff_users_v2')) || [];
+  let blockedPhones = JSON.parse(localStorage.getItem('mm_blocked_phones_v2')) || [];
+  let adminPrivateNote = localStorage.getItem('mm_admin_note_v2') || '';
+  let activeSessions = {};
+  let adminPasswords = {};
+  let lastCloudTs = Number(localStorage.getItem('mm_cloud_ts_v2')) || 0;
+  let autoSyncEnabled = localStorage.getItem('mm_auto_sync_v2') !== 'false';
+
+  window.currentView = 'home';
+  let activeFolderKey = 'display';
+  let orderFilter = 'Pending';
+
+  let confirmCallback = null;
+  function openConfirm(title, msg, cb) {
+    document.getElementById('modal-title').innerText = title;
+    document.getElementById('modal-msg').innerText = msg;
+    confirmCallback = cb;
+    document.getElementById('confirm-modal').style.display = 'flex';
+  }
+  function closeModal() { document.getElementById('confirm-modal').style.display = 'none'; confirmCallback = null; }
+  document.getElementById('modal-confirm-btn').onclick = () => { if (confirmCallback) confirmCallback(); closeModal(); };
+
+  function isAdminUser() {
+    return authSession && (authSession.role === 'admin' || ADMIN_PHONES.includes(authSession.phone));
+  }
+
+  function forceKickOut(reasonMsg) {
+    localStorage.removeItem('mm_auth_user_v2');
+    alert(reasonMsg || 'Session expired or logged in from another device.');
+    window.location.replace('index.html');
+  }
+
+  function applyRolePermissions(cloudLoaded = false) {
+    if (!authSession) return;
+    const adminMode = isAdminUser();
+
+    if (cloudLoaded && activeSessions && activeSessions[authSession.phone]) {
+      const cloudSesId = activeSessions[authSession.phone].sessionId;
+      if (cloudSesId && cloudSesId !== authSession.sessionId) {
+        forceKickOut('Logged in on another phone! This session has been closed.');
+        return;
+      }
+    }
+
+    if (!adminMode && cloudLoaded) {
+      const isBlocked = blockedPhones.includes(authSession.phone);
+      const isAuthorized = staffUsers.some(s => String(s.phone).replace(/\D/g, '') === authSession.phone);
+      if (isBlocked || !isAuthorized) {
+        forceKickOut('Access revoked by Admin.');
+        return;
+      }
+    }
+
+    document.getElementById('dash-role-tag').innerText = adminMode
+      ? 'ADMIN DASHBOARD • D HOSSAIN'
+      : `STAFF MODE • ${(authSession.name || 'STAFF').toUpperCase()}`;
+
+    document.getElementById('logged-in-badge').innerText = adminMode
+      ? `Logged in as Admin (${authSession.phone})`
+      : `Logged in as Staff: ${authSession.name} (${authSession.phone})`;
+
+    document.getElementById('admin-panel-section').style.display = adminMode ? 'block' : 'none';
+    if (adminMode) {
+      updateAdminPassStatusUI();
+      renderAdminNoteUI();
+      renderAdminStaffList();
+    }
+  }
+
+  function updateAdminPassStatusUI() {
+    const statusEl = document.getElementById('admin-pass-status-txt');
+    if (!statusEl || !authSession) return;
+    const curPass = adminPasswords[authSession.phone];
+    statusEl.innerHTML = (curPass && String(curPass).trim().length > 0)
+      ? `<span style="color:var(--success); font-weight:800;">Active (Protected)</span> • Next login requires password`
+      : `Not set • Tap Set / Edit to add password`;
+  }
+
+  function renderAdminNoteUI() {
+    const box = document.getElementById('admin-note-display');
+    if (!box) return;
+    if (adminPrivateNote && adminPrivateNote.trim().length > 0) {
+      box.style.display = 'block';
+      box.innerText = adminPrivateNote;
+    } else {
+      box.style.display = 'none';
+    }
+  }
+
+  function openAdminNoteSheet() { document.getElementById('admin-note-textarea').value = adminPrivateNote || ''; document.getElementById('admin-note-sheet').style.display = 'flex'; }
+  function closeAdminNoteSheet() { document.getElementById('admin-note-sheet').style.display = 'none'; }
+  function saveAdminPrivateNote() {
+    adminPrivateNote = document.getElementById('admin-note-textarea').value.trim();
+    localStorage.setItem('mm_admin_note_v2', adminPrivateNote);
+    renderAdminNoteUI(); closeAdminNoteSheet();
+    if (window.pushToFirebaseCloud) window.pushToFirebaseCloud('Admin Note Updated', false);
+    showToast('Admin Note Saved!');
+  }
+  function clearAdminPrivateNote() {
+    adminPrivateNote = ''; localStorage.removeItem('mm_admin_note_v2');
+    renderAdminNoteUI(); closeAdminNoteSheet();
+    if (window.pushToFirebaseCloud) window.pushToFirebaseCloud('Admin Note Cleared', false);
+    showToast('Note Cleared');
+  }
+
+  function openAdminPassSheet() {
+    document.getElementById('pass-sheet-phone').innerText = '+91 ' + authSession.phone;
+    document.getElementById('set-admin-pass-val').value = adminPasswords[authSession.phone] || '';
+    document.getElementById('admin-pass-sheet').style.display = 'flex';
+  }
+  function closeAdminPassSheet() { document.getElementById('admin-pass-sheet').style.display = 'none'; }
+  function saveAdminPassword() {
+    const newPass = document.getElementById('set-admin-pass-val').value.trim();
+    if (newPass.length < 4) { showToast('Enter at least 4 characters'); return; }
+    adminPasswords[authSession.phone] = newPass;
+    updateAdminPassStatusUI(); closeAdminPassSheet();
+    if (window.pushToFirebaseCloud) window.pushToFirebaseCloud('Admin Password Updated', false);
+    showToast('Admin Password Saved!');
+  }
+  function removeAdminPassword() {
+    if (adminPasswords[authSession.phone]) delete adminPasswords[authSession.phone];
+    updateAdminPassStatusUI(); closeAdminPassSheet();
+    if (window.pushToFirebaseCloud) window.pushToFirebaseCloud('Admin Password Removed', false);
+    showToast('Admin Password Removed');
+  }
+
+  // --- 1-CLICK PDF GENERATOR FOR STOCK & NEW ORDERS ---
+  function handleHeaderPdfClick() {
+    if (window.currentView === 'orders') downloadOrdersPdf();
+    else if (window.currentView === 'folder-detail') downloadStockPdf(activeFolderKey);
+    else if (window.currentView === 'stock') downloadStockPdf('all');
+  }
+
+  function downloadStockPdf(folderKey = 'all') {
+    if (!window.jspdf || !window.jspdf.jsPDF) { showToast('PDF Engine loading...'); return; }
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+    const fObj = STOCK_FOLDERS.find(x => x.key === folderKey);
+    const titleLabel = folderKey === 'all' ? 'ALL STOCK REPORT' : `${fObj.name.toUpperCase()} STOCK`;
+    const items = folderKey === 'all' ? folderStock : folderStock.filter(i => i.folder === folderKey);
+    const totalPcs = items.reduce((a, b) => a + Number(b.qty || 0), 0);
+
+    doc.setFillColor(220, 38, 38);
+    doc.rect(0, 0, 210, 38, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(19);
+    doc.text('MOBILE MART', 14, 16);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9.5);
+    doc.text('Office Road, Sonamura, Tripura  |  +91 6909998882', 14, 24);
+
+    doc.setFillColor(255, 255, 255);
+    doc.roundedRect(142, 11, 54, 13, 3, 3, 'F');
+    doc.setTextColor(220, 38, 38);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9);
+    doc.text(titleLabel, 169, 19, { align: 'center' });
+
+    let y = 46;
+    doc.setFillColor(248, 250, 252);
+    doc.roundedRect(14, y, 182, 13, 3, 3, 'F');
+    doc.setTextColor(15, 23, 42);
+    doc.setFontSize(10);
+    doc.text(`Category: ${folderKey === 'all' ? 'All 8 Folders' : fObj.name}`, 19, y + 8.5);
+    doc.text(`Models: ${items.length}  |  Total Qnty: ${totalPcs} pcs`, 191, y + 8.5, { align: 'right' });
+
+    y += 19;
+    doc.setFillColor(15, 23, 42);
+    doc.rect(14, y, 182, 8.5, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.text('#', 18, y + 6);
+    doc.text('Phone Model', 28, y + 6);
+    doc.text('Details / Variant', 112, y + 6);
+    doc.text('Qnty', 191, y + 6, { align: 'right' });
+    y += 14;
+
+    doc.setTextColor(15, 23, 42);
+    items.forEach((it, idx) => {
+      if (y > 272) { doc.addPage(); y = 20; }
+      const fn = (STOCK_FOLDERS.find(x => x.key === it.folder) || {}).name || it.folder;
+      const meta = [folderKey === 'all' ? fn : '', it.v1, it.v2].filter(Boolean).join(' • ') || '-';
+      doc.setFont('helvetica', 'bold');
+      doc.text(String(idx + 1), 18, y);
+      doc.text(String(it.model).substring(0, 42), 28, y);
+      doc.setFont('helvetica', 'normal');
+      doc.text(String(meta).substring(0, 34), 112, y);
+      doc.setFont('helvetica', 'bold');
+      doc.text(`${it.qty} pcs`, 191, y, { align: 'right' });
+      doc.setDrawColor(226, 232, 240);
+      doc.line(14, y + 3, 196, y + 3);
+      y += 8.5;
+    });
+
+    const fname = `MobileMart_${folderKey === 'all' ? 'All_Stock' : fObj.name + '_Stock'}_${new Date().toISOString().slice(0,10)}.pdf`;
+    const b64 = doc.output('datauristring').split(',')[1];
+    const a = document.createElement('a');
+    a.href = `data:application/pdf;name=${fname};base64,${b64}`;
+    a.download = fname;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    showToast('PDF Downloaded: ' + fname);
+  }
+
+  function downloadOrdersPdf() {
+    if (!window.jspdf || !window.jspdf.jsPDF) { showToast('PDF Engine loading...'); return; }
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+    const list = newOrders.filter(o => o.status === orderFilter);
+    doc.setFillColor(220, 38, 38);
+    doc.rect(0, 0, 210, 38, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(19);
+    doc.text('MOBILE MART', 14, 16);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9.5);
+    doc.text('Office Road, Sonamura, Tripura  |  +91 6909998882', 14, 24);
+
+    doc.setFillColor(255, 255, 255);
+    doc.roundedRect(142, 11, 54, 13, 3, 3, 'F');
+    doc.setTextColor(220, 38, 38);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9);
+    doc.text(`${orderFilter.toUpperCase()} ORDERS`, 169, 19, { align: 'center' });
+
+    let y = 46;
+    doc.setFillColor(15, 23, 42);
+    doc.rect(14, y, 182, 8.5, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(9.5);
+    doc.text('#', 18, y + 6);
+    doc.text('Model / Part', 27, y + 6);
+    doc.text('Folder', 105, y + 6);
+    doc.text('Client', 138, y + 6);
+    doc.text('Qty', 191, y + 6, { align: 'right' });
+    y += 14;
+
+    doc.setTextColor(15, 23, 42);
+    list.forEach((o, idx) => {
+      if (y > 272) { doc.addPage(); y = 20; }
+      doc.setFont('helvetica', 'bold');
+      doc.text(String(idx + 1), 18, y);
+      doc.text(String(o.model).substring(0, 36), 27, y);
+      doc.setFont('helvetica', 'normal');
+      doc.text(String(o.category || '-').substring(0, 15), 105, y);
+      doc.text(String(o.customer || 'Shop Order').substring(0, 18), 138, y);
+      doc.setFont('helvetica', 'bold');
+      doc.text(`${o.qty} pcs`, 191, y, { align: 'right' });
+      doc.setDrawColor(226, 232, 240);
+      doc.line(14, y + 3, 196, y + 3);
+      y += 8.5;
+    });
+
+    const fname = `MobileMart_${orderFilter}_Orders_${new Date().toISOString().slice(0,10)}.pdf`;
+    const b64 = doc.output('datauristring').split(',')[1];
+    const a = document.createElement('a');
+    a.href = `data:application/pdf;name=${fname};base64,${b64}`;
+    a.download = fname;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    showToast('Orders PDF Downloaded!');
+  }
+
+  // --- GOOGLE DRIVE BACKUP (AUTO & MANUAL) ---
+  function toggleGDriveAuto() {
+    const isOn = document.getElementById('gdrive-auto-toggle').checked;
+    localStorage.setItem('mm_gdrive_auto_v2', isOn ? 'true' : 'false');
+    showToast(isOn ? 'Auto Daily Drive Backup Enabled' : 'Auto Daily Backup Disabled');
+  }
+
+  function backupToGoogleDrive() {
+    const fullBackup = {
+      app: "Mobile Mart Store Manager",
+      exportedAt: new Date().toLocaleString('en-IN'),
+      folderStock,
+      newOrders,
+      repairJobs: JSON.parse(localStorage.getItem('mm_repairs_v2')) || [],
+      creditParties: JSON.parse(localStorage.getItem('mm_credit_parties_v2')) || [],
+      cctvPasswords: JSON.parse(localStorage.getItem('mm_cctv_pass_v2')) || [],
+      savedEstimates: JSON.parse(localStorage.getItem('mm_cctv_estimates_v2')) || [],
+      dailyCash: (JSON.parse(localStorage.getItem('mm_daily_cash_v2')) || []).map(({ photo, ...r }) => r)
+    };
+    const jsonStr = JSON.stringify(fullBackup, null, 2);
+    const fname = `MobileMart_DriveBackup_${new Date().toISOString().slice(0,10)}.json`;
+    const b64 = btoa(unescape(encodeURIComponent(jsonStr)));
+
+    const a = document.createElement('a');
+    a.href = `data:application/json;name=${fname};share=true;base64,${b64}`;
+    a.download = fname;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+
+    const nowTime = new Date().toLocaleString('en-IN');
+    localStorage.setItem('mm_gdrive_last_v2', nowTime);
+    document.getElementById('gdrive-last-label').innerText = 'Last Drive Backup: ' + nowTime;
+    showToast('Backup Ready! Select Google Drive to Upload.');
+  }
+
+  function openGoogleDriveFolder() {
+    openExternalUrl('https://drive.google.com/drive/my-drive');
+  }
+
+  window.onload = function() {
+    document.body.classList.remove('page-leaving');
+    const savedTheme = localStorage.getItem('mm_theme_v2') || 'light';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    updateThemeIcon(savedTheme);
+
+    document.getElementById('auto-sync-toggle').checked = autoSyncEnabled;
+    document.getElementById('gdrive-auto-toggle').checked = localStorage.getItem('mm_gdrive_auto_v2') === 'true';
+    const lastGd = localStorage.getItem('mm_gdrive_last_v2');
+    if (lastGd) document.getElementById('gdrive-last-label').innerText = 'Last Drive Backup: ' + lastGd;
+
+    document.getElementById('ui-font-select').value = localStorage.getItem('mm_font_scale_v2') || '1';
+    document.getElementById('ui-width-select').value = localStorage.getItem('mm_screen_width_v2') || '720px';
+
+    history.replaceState({ view: 'home' }, '', '#home');
+    applyRolePermissions(false);
+    refreshUI();
+
+    if (window.startFirebaseListener) {
+      window.startFirebaseListener();
+    }
+  };
+
+  function clearSearchInputs() {
+    const gSearch = document.getElementById('global-stock-search');
+    const gRes = document.getElementById('global-search-results');
+    const fBox = document.getElementById('folders-container');
+    const fFilter = document.getElementById('folder-filter-input');
+    if (gSearch) gSearch.value = '';
+    if (gRes) gRes.style.display = 'none';
+    if (fBox) fBox.style.display = 'block';
+    if (fFilter) fFilter.value = '';
+  }
+
+  function openExternalPage(fileName) {
+    document.body.classList.add('page-leaving');
+    setTimeout(() => { window.location.href = fileName; }, 150);
+  }
+
+  function openSection(viewName) {
+    clearSearchInputs();
+    if (viewName === 'home') { switchUI('home'); history.replaceState({ view: 'home' }, '', '#home'); return; }
+    if (window.currentView === 'home') history.pushState({ view: viewName }, '', '#' + viewName);
+    else history.replaceState({ view: viewName }, '', '#' + viewName);
+    switchUI(viewName);
+  }
+
+  function openFolder(folderKey) {
+    clearSearchInputs();
+    activeFolderKey = folderKey;
+    resetFolderForm();
+    buildDynamicFolderFields(folderKey);
+    if (window.currentView === 'home') history.pushState({ view: 'folder-detail', folderKey }, '', '#folder-' + folderKey);
+    else history.replaceState({ view: 'folder-detail', folderKey }, '', '#folder-' + folderKey);
+    switchUI('folder-detail');
+  }
+
+  function goBack() {
+    if (document.getElementById('review-qr-modal').style.display === 'flex') { closeReviewQrModal(); return; }
+    clearSearchInputs();
+    if (window.currentView === 'folder-detail') { openSection('stock'); return; }
+    if (window.currentView !== 'home') openSection('home');
+  }
+
+  window.addEventListener('popstate', function() {
+    if (document.getElementById('review-qr-modal').style.display === 'flex') { closeReviewQrModal(); return; }
+    clearSearchInputs();
+    if (window.currentView === 'folder-detail') { switchUI('stock'); history.replaceState({ view: 'stock' }, '', '#stock'); }
+    else if (window.currentView !== 'home') { switchUI('home'); history.replaceState({ view: 'home' }, '', '#home'); }
+  });
+
+  function switchUI(viewName) {
+    window.currentView = viewName;
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    const target = document.getElementById('view-' + viewName);
+    void target.offsetWidth;
+    target.classList.add('active');
+
+    document.getElementById('fab-stock-add').style.display = (viewName === 'folder-detail') ? 'flex' : 'none';
+    document.getElementById('fab-order-add').style.display = (viewName === 'orders') ? 'flex' : 'none';
+
+    const hdrPdfBtn = document.getElementById('header-pdf-btn');
+    hdrPdfBtn.style.display = (viewName === 'orders' || viewName === 'stock') ? 'inline-flex' : 'none';
+
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    const navKey = viewName === 'folder-detail' ? 'stock' : viewName;
+    const navEl = document.getElementById('nav-' + navKey);
+    if (navEl) navEl.classList.add('active');
+
+    const backBtn = document.getElementById('header-back');
+    const logoImg = document.getElementById('header-logo-img');
+    const title = document.getElementById('header-title');
+    const sub = document.getElementById('header-sub');
+
+    if (viewName === 'home') {
+      backBtn.style.display = 'none';
+      logoImg.style.display = 'block';
+      title.innerText = 'Mobile Mart';
+      sub.innerText = 'Office Road, Sonamura';
+    } else {
+      backBtn.style.display = 'flex';
+      logoImg.style.display = 'none';
+      if (viewName === 'stock') { title.innerText = 'Stock Folders'; sub.innerText = '8 Dedicated Parts Categories'; }
+      if (viewName === 'folder-detail') {
+        const f = STOCK_FOLDERS.find(x => x.key === activeFolderKey);
+        title.innerText = f ? f.name + ' Stock' : 'Folder';
+        sub.innerText = f ? f.sub : '';
+        renderFolderItems();
+      }
+      if (viewName === 'orders') { title.innerText = 'New Orders'; sub.innerText = 'Customer & Parts Order List'; }
+      if (viewName === 'settings') {
+        title.innerText = 'Settings & About';
+        sub.innerText = isAdminUser() ? 'Admin Controls, Cloud Sync & Shop Info' : 'Cloud Sync, Account & Shop Info';
+        applyRolePermissions(false);
+      }
+    }
+    window.scrollTo(0, 0);
+  }
+
+  function openStaffSheet() { document.getElementById('new-staff-name').value = ''; document.getElementById('new-staff-phone').value = ''; document.getElementById('staff-sheet-backdrop').style.display = 'flex'; }
+  function closeStaffSheet() { document.getElementById('staff-sheet-backdrop').style.display = 'none'; }
+
+  function addStaffMember() {
+    const name = document.getElementById('new-staff-name').value.trim();
+    const phone = document.getElementById('new-staff-phone').value.replace(/\D/g, '');
+    if (!name) { showToast('Enter staff name'); return; }
+    if (phone.length !== 10) { showToast('Enter valid 10-digit number'); return; }
+    if (ADMIN_PHONES.includes(phone)) { showToast('This is already an Admin number'); return; }
+
+    blockedPhones = blockedPhones.filter(p => p !== phone);
+    const existIdx = staffUsers.findIndex(s => String(s.phone).replace(/\D/g, '') === phone);
+    const addedDate = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+    if (existIdx !== -1) { staffUsers[existIdx].name = name; staffUsers[existIdx].joinedAt = addedDate; }
+    else { staffUsers.unshift({ name, phone, joinedAt: addedDate }); }
+
+    localStorage.setItem('mm_staff_users_v2', JSON.stringify(staffUsers));
+    localStorage.setItem('mm_blocked_phones_v2', JSON.stringify(blockedPhones));
+    closeStaffSheet(); renderAdminStaffList();
+    if (window.pushToFirebaseCloud) window.pushToFirebaseCloud(`Added Staff: ${name}`, false);
+    showToast(`${name} Added! Ready to Login.`);
+  }
+
+  function renderAdminStaffList() {
+    const box = document.getElementById('admin-staff-list');
+    if (!box) return;
+    if (staffUsers.length === 0) {
+      box.innerHTML = '<div style="font-size:12px; color:var(--text-muted); padding:8px 0;">No staff added yet. Tap <strong>+ Add Staff</strong> to allow a staff member.</div>';
+      return;
+    }
+    box.innerHTML = staffUsers.map(st => {
+      const isOnline = activeSessions && activeSessions[st.phone];
+      return `
+        <div class="set-row">
+          <div>
+            <div class="set-title">${st.name} ${isOnline ? '<span class="tag-pill green" style="font-size:9px; margin-left:4px;">ACTIVE</span>' : ''}</div>
+            <div class="set-sub">+91 ${st.phone} • Added ${st.joinedAt || ''}</div>
+          </div>
+          <button class="btn btn-sm" style="background:var(--primary-soft); color:var(--danger);" onclick="removeStaffMember('${st.phone}', '${st.name.replace(/'/g, "\\'")}')">Remove</button>
+        </div>`;
+    }).join('');
+  }
+
+  function removeStaffMember(phone, name) {
+    openConfirm('Remove Staff?', `Revoke app access for ${name} (${phone})?`, () => {
+      staffUsers = staffUsers.filter(s => String(s.phone).replace(/\D/g, '') !== phone);
+      if (!blockedPhones.includes(phone)) blockedPhones.push(phone);
+      if (activeSessions && activeSessions[phone]) delete activeSessions[phone];
+      localStorage.setItem('mm_staff_users_v2', JSON.stringify(staffUsers));
+      localStorage.setItem('mm_blocked_phones_v2', JSON.stringify(blockedPhones));
+      renderAdminStaffList();
+      if (window.pushToFirebaseCloud) window.pushToFirebaseCloud(`Admin removed staff: ${name}`, false);
+      showToast(`${name} Removed!`);
+    });
+  }
+
+  function clearBlockedList() {
+    blockedPhones = [];
+    localStorage.setItem('mm_blocked_phones_v2', JSON.stringify(blockedPhones));
+    if (window.pushToFirebaseCloud) window.pushToFirebaseCloud('Cleared blocked staff list', false);
+    showToast('Blocklist Cleared');
+  }
+
+  function confirmAdminReset() {
+    openConfirm('Reset Local Store Data?', 'This clears local stock & orders on this device.', () => {
+      folderStock = []; newOrders = []; saveLocal(); refreshUI(); showToast('Local Data Cleared');
+    });
+  }
+
+  function confirmLogout() {
+    openConfirm('Logout Account?', 'Sign out from Mobile Mart on this phone?', () => {
+      localStorage.removeItem('mm_auth_user_v2');
+      window.location.replace('index.html');
+    });
+  }
+
+  function setCloudStatus(type, text) {
+    const pill = document.getElementById('cloud-pill');
+    const icon = document.getElementById('sync-icon');
+    pill.className = 'cloud-badge ' + (type === 'syncing' ? 'syncing' : (type === 'offline' ? 'offline' : ''));
+    pill.innerText = text;
+    if (type === 'syncing') icon.classList.add('spinning');
+    else icon.classList.remove('spinning');
+  }
+
+  function toggleAutoSync() {
+    autoSyncEnabled = document.getElementById('auto-sync-toggle').checked;
+    localStorage.setItem('mm_auto_sync_v2', autoSyncEnabled);
+    showToast(autoSyncEnabled ? 'Auto Sync Enabled' : 'Auto Sync Paused');
+  }
+
+  function saveLocal() {
+    localStorage.setItem('mm_folder_stock_v2', JSON.stringify(folderStock));
+    localStorage.setItem('mm_orders_v2', JSON.stringify(newOrders));
+  }
+
+  function saveAll(cloudNote) {
+    saveLocal(); refreshUI();
+    if (autoSyncEnabled && window.pushToFirebaseCloud) window.pushToFirebaseCloud(cloudNote, false);
+  }
+
+  function refreshUI() {
+    renderHomeAndFolders(); renderOrders();
+    if (window.currentView === 'folder-detail') renderFolderItems();
+  }
+
+  function getFolderTotalQty(key) {
+    return folderStock.filter(i => i.folder === key).reduce((acc, cur) => acc + Number(cur.qty || 0), 0);
+  }
+
+  function renderHomeAndFolders() {
+    const totalQty = folderStock.reduce((a, b) => a + Number(b.qty || 0), 0);
+    const pendingOrd = newOrders.filter(o => o.status === 'Pending').length;
+    document.getElementById('dash-total-qty').innerText = totalQty;
+    document.getElementById('dash-pending-orders').innerText = pendingOrd;
+    document.getElementById('dash-display-qty').innerText = getFolderTotalQty('display') + ' pcs';
+
+    document.getElementById('all-folders-grid').innerHTML = STOCK_FOLDERS.map(f => `
+      <div class="folder-card" onclick="openFolder('${f.key}')">
+        <div class="folder-top">
+          <div class="folder-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+          </div>
+          <span class="folder-count">${getFolderTotalQty(f.key)} pcs</span>
+        </div>
+        <div>
+          <div class="folder-name">${f.name}</div>
+          <div class="folder-sub">${f.sub}</div>
+        </div>
+      </div>`).join('');
+
+    const pendList = newOrders.filter(o => o.status === 'Pending').slice(0, 3);
+    const homeOrdBox = document.getElementById('home-orders-preview');
+    homeOrdBox.innerHTML = pendList.length === 0
+      ? '<div class="card" style="text-align:center; font-size:13px; color:var(--text-muted);">No pending orders right now.</div>'
+      : pendList.map(o => `
+          <div class="stock-row" onclick="openSection('orders')">
+            <div>
+              <div class="item-title">${o.model}</div>
+              <div class="item-meta">${o.category} • Qty: <strong>${o.qty}</strong> ${o.customer ? '• ' + o.customer : ''}</div>
+            </div>
+            <span class="tag-pill amber">PENDING</span>
+          </div>`).join('');
+  }
+
+  function renderGlobalSearch() {
+    const q = document.getElementById('global-stock-search').value.trim().toLowerCase();
+    const resBox = document.getElementById('global-search-results');
+    const foldersBox = document.getElementById('folders-container');
+    if (!q) { resBox.style.display = 'none'; foldersBox.style.display = 'block'; return; }
+    foldersBox.style.display = 'none'; resBox.style.display = 'block';
+
+    const matches = folderStock.filter(i => i.model.toLowerCase().includes(q) || (i.v1 && i.v1.toLowerCase().includes(q)) || (i.v2 && i.v2.toLowerCase().includes(q)));
+    resBox.innerHTML = matches.length === 0
+      ? '<div class="card" style="text-align:center; color:var(--text-muted); font-size:13px;">No matching model found in any folder.</div>'
+      : matches.map(item => {
+          const f = STOCK_FOLDERS.find(x => x.key === item.folder);
+          return `
+            <div class="stock-row" onclick="openFolder('${item.folder}')">
+              <div>
+                <div class="item-title">${item.model}</div>
+                <div><span class="tag-pill">${f ? f.name : item.folder}</span>${item.v1 ? `<span class="tag-pill gray">${item.v1}</span>` : ''}${item.v2 ? `<span class="tag-pill gray">${item.v2}</span>` : ''}</div>
+              </div>
+              <div style="font-size:16px; font-weight:900; color:var(--primary);">${item.qty} pcs</div>
+            </div>`;
+        }).join('');
+  }
+
+  function openStockSheet() { resetFolderForm(); buildDynamicFolderFields(activeFolderKey); document.getElementById('stock-sheet-backdrop').style.display = 'flex'; }
+  function closeStockSheet() { document.getElementById('stock-sheet-backdrop').style.display = 'none'; document.querySelectorAll('.sug-list').forEach(s => s.style.display = 'none'); resetFolderForm(); }
+
+  function buildDynamicFolderFields(key) {
+    const box = document.getElementById('dynamic-folder-fields');
+    const f = STOCK_FOLDERS.find(x => x.key === key);
+    document.getElementById('folder-form-title').innerText = '+ Add ' + (f ? f.name : 'Item');
+    if (key === 'cover') {
+      box.innerHTML = `<div class="form-group"><label>Cover Name / Type *</label><input type="text" id="item-v1" autocomplete="off" placeholder="e.g. Transparent Clear, Silicone..." onfocus="showCoverSug()" oninput="showCoverSug()"><div class="sug-list" id="cover-sug-box"></div></div>`;
+    } else if (key === 'backpanel') {
+      box.innerHTML = `<div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;"><div class="form-group"><label>Variant *</label><select id="item-v1"><option value="Only Back">Only Back</option><option value="Full Body">Full Body</option><option value="Only Ring">Only Ring</option></select></div><div class="form-group"><label>Color *</label><select id="item-v2"><option value="Black">Black</option><option value="Blue">Blue</option><option value="Green">Green</option><option value="White / Silver">White / Silver</option><option value="Gold">Gold</option><option value="Red">Red</option><option value="Other">Other</option></select></div></div>`;
+    } else if (key === 'button') {
+      box.innerHTML = `<div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;"><div class="form-group"><label>Position *</label><select id="item-v1"><option value="Inner">Inner</option><option value="Outer">Outer</option></select></div><div class="form-group"><label>Type *</label><select id="item-v2"><option value="Power">Power</option><option value="Volume">Volume</option><option value="Both">Both</option></select></div></div>`;
+    } else if (key === 'glass') {
+      box.innerHTML = `<div class="form-group"><label>Glass Quality *</label><select id="item-v1"><option value="Normal">Normal</option><option value="Premium">Premium</option></select></div>`;
+    } else { box.innerHTML = ''; }
+  }
+
+  function saveFolderItem() {
+    const editId = document.getElementById('item-edit-id').value;
+    const model = document.getElementById('item-model').value.trim();
+    const qty = Number(document.getElementById('item-qty').value);
+    const v1 = document.getElementById('item-v1') ? document.getElementById('item-v1').value.trim() : '';
+    const v2 = document.getElementById('item-v2') ? document.getElementById('item-v2').value.trim() : '';
+    if (!model) { showToast('Enter Phone Model Name'); return; }
+
+    if (editId) {
+      const idx = folderStock.findIndex(i => i.id == editId);
+      if (idx !== -1) folderStock[idx] = { ...folderStock[idx], model, qty, v1, v2 };
+    } else {
+      const existIdx = folderStock.findIndex(i => i.folder === activeFolderKey && i.model.toLowerCase() === model.toLowerCase() && (i.v1 || '').toLowerCase() === v1.toLowerCase() && (i.v2 || '').toLowerCase() === v2.toLowerCase());
+      if (existIdx !== -1) folderStock[existIdx].qty = Number(folderStock[existIdx].qty) + qty;
+      else folderStock.unshift({ id: Date.now(), folder: activeFolderKey, model, qty, v1, v2 });
+    }
+    closeStockSheet(); saveAll(`${activeFolderKey.toUpperCase()}: ${model} (${qty})`); showToast('Saved to Folder');
+  }
+
+  function editFolderItem(id) {
+    const item = folderStock.find(i => i.id === id);
+    if (!item) return;
+    buildDynamicFolderFields(activeFolderKey);
+    document.getElementById('item-edit-id').value = item.id;
+    document.getElementById('item-model').value = item.model;
+    document.getElementById('item-qty').value = item.qty;
+    if (document.getElementById('item-v1') && item.v1) document.getElementById('item-v1').value = item.v1;
+    if (document.getElementById('item-v2') && item.v2) document.getElementById('item-v2').value = item.v2;
+    document.getElementById('folder-form-title').innerText = 'Edit Stock Item';
+    document.getElementById('stock-sheet-backdrop').style.display = 'flex';
+  }
+
+  function resetFolderForm() { document.getElementById('item-edit-id').value = ''; document.getElementById('item-model').value = ''; document.getElementById('item-qty').value = '1'; }
+
+  function changeFolderQty(id, delta) {
+    const idx = folderStock.findIndex(i => i.id === id);
+    if (idx === -1) return;
+    const next = Number(folderStock[idx].qty) + delta;
+    if (next < 0) return;
+    folderStock[idx].qty = next;
+    saveAll(`${folderStock[idx].model} Qty: ${next}`);
+  }
+
+  function deleteFolderItem(id) {
+    openConfirm('Delete Item?', 'Remove this model from folder stock?', () => {
+      folderStock = folderStock.filter(i => i.id !== id);
+      saveAll('Deleted Stock Item'); showToast('Deleted');
+    });
+  }
+
+  function renderFolderItems() {
+    const q = (document.getElementById('folder-filter-input').value || '').toLowerCase();
+    const list = folderStock.filter(i => i.folder === activeFolderKey && (i.model.toLowerCase().includes(q) || (i.v1 && i.v1.toLowerCase().includes(q))));
+    document.getElementById('folder-total-badge').innerText = getFolderTotalQty(activeFolderKey) + ' Qnty';
+    const box = document.getElementById('folder-items-list');
+    if (list.length === 0) { box.innerHTML = '<div class="card" style="text-align:center; color:var(--text-muted); font-size:13px; padding:26px 14px;">No models added yet.<br>Tap <strong>+ Add Item</strong> below to add.</div>'; return; }
+    box.innerHTML = list.map(item => `
+      <div class="stock-row">
+        <div style="flex:1; padding-right:8px;" onclick="editFolderItem(${item.id})">
+          <div class="item-title">${item.model}</div>
+          <div>${item.v1 ? `<span class="tag-pill">${item.v1}</span>` : ''}${item.v2 ? `<span class="tag-pill gray">${item.v2}</span>` : ''}<span class="tag-pill ${item.qty == 0 ? '' : 'green'}">${item.qty == 0 ? 'OUT OF STOCK' : 'QNTY: ' + item.qty}</span></div>
+        </div>
+        <div class="qty-box">
+          <button class="qty-btn" onclick="changeFolderQty(${item.id}, -1)">-</button>
+          <span style="min-width:24px; text-align:center; font-weight:900;">${item.qty}</span>
+          <button class="qty-btn" onclick="changeFolderQty(${item.id}, 1)">+</button>
+          <button class="qty-btn" style="color:var(--danger); border-color:transparent; background:var(--primary-soft);" onclick="deleteFolderItem(${item.id})">✕</button>
+        </div>
+      </div>`).join('');
+  }
+
+  function openOrderSheet() { document.getElementById('ord-model').value = ''; document.getElementById('ord-customer').value = ''; document.getElementById('ord-phone').value = ''; document.getElementById('ord-qty').value = '1'; document.getElementById('order-sheet-backdrop').style.display = 'flex'; }
+  function closeOrderSheet() { document.getElementById('order-sheet-backdrop').style.display = 'none'; }
+
+  function setOrderFilter(st) {
+    orderFilter = st;
+    document.getElementById('ord-tab-pending').classList.toggle('active', st === 'Pending');
+    document.getElementById('ord-tab-done').classList.toggle('active', st === 'Completed');
+    renderOrders();
+  }
+
+  function saveNewOrder() {
+    const category = document.getElementById('ord-category').value;
+    const qty = Number(document.getElementById('ord-qty').value) || 1;
+    const model = document.getElementById('ord-model').value.trim();
+    const customer = document.getElementById('ord-customer').value.trim();
+    const phone = document.getElementById('ord-phone').value.trim();
+    if (!model) { showToast('Enter Model Details'); return; }
+    newOrders.unshift({ id: Date.now(), category, qty, model, customer, phone, status: 'Pending', date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }) });
+    closeOrderSheet(); saveAll(`New Order: ${model} (${qty})`); showToast('New Order Saved!');
+  }
+
+  function toggleOrderStatus(id) {
+    const idx = newOrders.findIndex(o => o.id === id);
+    if (idx === -1) return;
+    newOrders[idx].status = newOrders[idx].status === 'Pending' ? 'Completed' : 'Pending';
+    saveAll(`Order ${newOrders[idx].status}`); showToast('Order Updated');
+  }
+
+  function deleteOrder(id) {
+    openConfirm('Delete Order?', 'Remove this order record?', () => { newOrders = newOrders.filter(o => o.id !== id); saveAll('Deleted Order'); showToast('Order Deleted'); });
+  }
+
+  function renderOrders() {
+    const list = newOrders.filter(o => o.status === orderFilter);
+    const box = document.getElementById('orders-list');
+    if (list.length === 0) { box.innerHTML = `<div class="card" style="text-align:center; color:var(--text-muted); font-size:13px; padding:26px 14px;">No ${orderFilter.toLowerCase()} orders.</div>`; return; }
+    box.innerHTML = list.map(o => `
+      <div class="card" style="padding:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+          <div>
+            <div class="item-title">${o.model}</div>
+            <div class="item-meta">Folder: <strong>${o.category}</strong> • Qty: <strong>${o.qty}</strong></div>
+            ${o.customer || o.phone ? `<div class="item-meta">Client: ${o.customer || ''} ${o.phone ? '(' + o.phone + ')' : ''}</div>` : ''}
+            <div class="item-meta" style="font-size:11px;">Date: ${o.date}</div>
+          </div>
+          <span class="tag-pill ${o.status === 'Pending' ? 'amber' : 'green'}">${o.status.toUpperCase()}</span>
+        </div>
+        <div style="display:flex; gap:8px; margin-top:10px; padding-top:8px; border-top:1px solid var(--border);">
+          <button class="btn btn-outline btn-sm" style="flex:1;" onclick="toggleOrderStatus(${o.id})">Mark ${o.status === 'Pending' ? 'Completed' : 'Pending'}</button>
+          <button class="btn btn-outline btn-sm" style="color:var(--danger);" onclick="deleteOrder(${o.id})">Delete</button>
+        </div>
+      </div>`).join('');
+  }
+
+  function exportJsonBackup() {
+    const dataStr = JSON.stringify({ folderStock, newOrders, staffUsers, adminPrivateNote, exportedAt: new Date().toISOString() }, null, 2);
+    const b64 = btoa(unescape(encodeURIComponent(dataStr)));
+    const a = document.createElement('a');
+    a.href = 'data:application/json;base64,' + b64;
+    a.download = `MobileMart_Backup_${new Date().toISOString().slice(0,10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }
+
+  function importJsonBackup(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        const parsed = JSON.parse(e.target.result);
+        if (Array.isArray(parsed.folderStock)) folderStock = parsed.folderStock;
+        if (Array.isArray(parsed.newOrders)) newOrders = parsed.newOrders;
+        if (Array.isArray(parsed.repairJobs)) localStorage.setItem('mm_repairs_v2', JSON.stringify(parsed.repairJobs));
+        if (Array.isArray(parsed.creditParties)) localStorage.setItem('mm_credit_parties_v2', JSON.stringify(parsed.creditParties));
+        if (Array.isArray(parsed.dailyCash)) localStorage.setItem('mm_daily_cash_v2', JSON.stringify(parsed.dailyCash));
+        saveAll('Restored Backup'); showToast('Backup Restored & Synced!');
+      } catch (err) { showToast('Invalid JSON File'); }
+    };
+    reader.readAsText(file);
+  }
+
+  function openWhatsAppDirect(num) { openExternalUrl(`https://wa.me/${num}`); }
+  function openDeveloperSite() { openExternalUrl('https://ghum-heen-shopno.online/'); }
+
+  function toggleTheme() {
+    const cur = document.documentElement.getAttribute('data-theme');
+    const next = cur === 'light' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', next);
+    localStorage.setItem('mm_theme_v2', next);
+    updateThemeIcon(next);
+  }
+  function updateThemeIcon(t) {
+    document.getElementById('theme-icon').innerHTML = t === 'dark'
+      ? '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line>'
+      : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.innerText = msg; t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2200);
+  }
+</script>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+  import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDu411vc2ysi5mz1PpLUp4Lw8KIrfPObXE",
+    authDomain: "mobilemart-ghs.firebaseapp.com",
+    projectId: "mobilemart-ghs",
+    storageBucket: "mobilemart-ghs.firebasestorage.app",
+    messagingSenderId: "960083939975",
+    appId: "1:960083939975:web:f2145eac9b880e21781e22"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  const storeDocRef = doc(db, "mobilemart", "storeData");
+  let unsubscribeFirebase = null;
+
+  function applyCloudSnapshot(data) {
+    if (!data) return;
+    if (data.activeSessions) activeSessions = data.activeSessions;
+    if (data.adminPasswords) adminPasswords = data.adminPasswords;
+    if (typeof data.adminPrivateNote === 'string') { adminPrivateNote = data.adminPrivateNote; localStorage.setItem('mm_admin_note_v2', adminPrivateNote); }
+    if (Array.isArray(data.staffUsers)) { staffUsers = data.staffUsers; localStorage.setItem('mm_staff_users_v2', JSON.stringify(staffUsers)); }
+    if (Array.isArray(data.blockedPhones)) { blockedPhones = data.blockedPhones; localStorage.setItem('mm_blocked_phones_v2', JSON.stringify(blockedPhones)); }
+
+    applyRolePermissions(true);
+
+    if (Number(data.ts) > lastCloudTs) {
+      lastCloudTs = Number(data.ts);
+      localStorage.setItem('mm_cloud_ts_v2', lastCloudTs);
+      if (Array.isArray(data.folderStock)) folderStock = data.folderStock;
+      if (Array.isArray(data.newOrders)) newOrders = data.newOrders;
+      if (Array.isArray(data.creditParties)) localStorage.setItem('mm_credit_parties_v2', JSON.stringify(data.creditParties));
+      if (Array.isArray(data.cctvPasswords)) localStorage.setItem('mm_cctv_pass_v2', JSON.stringify(data.cctvPasswords));
+      if (Array.isArray(data.savedEstimates)) localStorage.setItem('mm_cctv_estimates_v2', JSON.stringify(data.savedEstimates));
+      if (Array.isArray(data.repairJobs)) localStorage.setItem('mm_repairs_v2', JSON.stringify(data.repairJobs));
+      if (Array.isArray(data.dailyCash)) localStorage.setItem('mm_daily_cash_v2', JSON.stringify(data.dailyCash));
+
+      saveLocal(); refreshUI();
+      if (window.currentView === 'folder-detail') renderFolderItems();
+      setCloudStatus('ok', 'UPDATED');
+    } else {
+      setCloudStatus('ok', 'SYNCED');
+    }
+  }
+
+  window.pushToFirebaseCloud = async function(note = 'Updated', showMsg = false) {
+    if (!navigator.onLine) { setCloudStatus('offline', 'OFFLINE'); return; }
+    setCloudStatus('syncing', 'SYNCING');
+    const ts = Date.now();
+    lastCloudTs = ts;
+    localStorage.setItem('mm_cloud_ts_v2', ts);
+
+    const rawCash = JSON.parse(localStorage.getItem('mm_daily_cash_v2')) || [];
+    const syncSafeCash = rawCash.map(({ photo, ...rest }) => ({ ...rest, hasPhoto: !!photo }));
+
+    const payload = {
+      ts, lastNote: note, folderStock, newOrders, staffUsers, blockedPhones, activeSessions, adminPasswords, adminPrivateNote,
+      creditParties: JSON.parse(localStorage.getItem('mm_credit_parties_v2')) || [],
+      cctvPasswords: JSON.parse(localStorage.getItem('mm_cctv_pass_v2')) || [],
+      savedEstimates: JSON.parse(localStorage.getItem('mm_cctv_estimates_v2')) || [],
+      repairJobs: JSON.parse(localStorage.getItem('mm_repairs_v2')) || [],
+      dailyCash: syncSafeCash
+    };
+
+    try {
+      await setDoc(storeDocRef, payload, { merge: true });
+      setCloudStatus('ok', 'SYNCED');
+      if (showMsg) showToast('Cloud Backup Done!');
+    } catch (e) { setCloudStatus('offline', 'ERR'); }
+  };
+
+  window.pullFromFirebaseCloud = async function(showMsg = false) {
+    if (!navigator.onLine) { setCloudStatus('offline', 'OFFLINE'); return; }
+    if (showMsg) setCloudStatus('syncing', 'CHECKING');
+    try {
+      const snap = await getDoc(storeDocRef);
+      if (snap.exists()) { applyCloudSnapshot(snap.data()); if (showMsg) showToast('Synced Latest Data'); return; }
+      setCloudStatus('ok', 'SYNCED');
+    } catch (e) { setCloudStatus('offline', 'OFFLINE'); }
+  };
+
+  window.startFirebaseListener = function() {
+    if (unsubscribeFirebase) return;
+    unsubscribeFirebase = onSnapshot(storeDocRef, (snap) => { if (snap.exists()) applyCloudSnapshot(snap.data()); });
+  };
+
+  window.startFirebaseListener();
+</script>
+</body>
+</html>

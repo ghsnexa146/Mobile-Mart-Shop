@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Mobile Mart - Login & Splash</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-2: #f1f5f9;
+    --primary: #dc2626;
+    --primary-dark: #991b1b;
+    --primary-soft: rgba(220, 38, 38, 0.10);
+    --text: #0f172a;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+    --success: #16a34a;
+    --danger: #dc2626;
+    --shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+  }
+
+  [data-theme="dark"] {
+    --bg: #09090b;
+    --surface: #18181b;
+    --surface-2: #27272a;
+    --primary: #ef4444;
+    --primary-dark: #b91c1c;
+    --primary-soft: rgba(239, 68, 68, 0.15);
+    --text: #fafafa;
+    --text-muted: #a1a1aa;
+    --border: #27272a;
+    --shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  input {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  html, body {
+    min-height: 100vh;
+    height: 100%;
+    background-color: var(--bg);
+    color: var(--text);
+    overflow-x: hidden;
+  }
+
+  @keyframes logoPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.06); }
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(18px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  #splash-screen {
+    position: fixed;
+    inset: 0;
+    background: #ffffff;
+    color: #0f172a;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    transition: opacity 0.35s ease;
+  }
+  .splash-logo-wrap {
+    width: 136px;
+    height: 136px;
+    border-radius: 32px;
+    background: #ffffff;
+    box-shadow: 0 12px 35px rgba(220, 38, 38, 0.18);
+    border: 2px solid rgba(220, 38, 38, 0.12);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    margin-bottom: 20px;
+    animation: logoPulse 2s ease-in-out infinite;
+  }
+  .splash-logo-wrap img { width: 100%; height: 100%; object-fit: contain; }
+  .splash-brand { font-size: 28px; font-weight: 900; color: #dc2626; letter-spacing: 0.6px; }
+  .splash-sub { font-size: 13px; color: #64748b; font-weight: 600; margin-top: 4px; }
+  .splash-bottom { position: absolute; bottom: 28px; font-size: 11px; color: #94a3b8; font-weight: 600; }
+
+  #login-wrapper {
+    min-height: 100vh;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 16px;
+    animation: fadeUp 0.3s ease both;
+  }
+
+  .login-card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-top: 4px solid var(--primary);
+    border-radius: 24px;
+    padding: 24px 20px;
+    width: 100%;
+    max-width: 390px;
+    box-shadow: var(--shadow);
+  }
+
+  .brand-header { text-align: center; margin-bottom: 18px; }
+  .brand-logo-sm {
+    width: 64px; height: 64px; border-radius: 18px; background: #ffffff;
+    border: 1px solid var(--border); padding: 6px; object-fit: contain;
+    margin: 0 auto 10px auto; display: block;
+  }
+
+  .role-tabs {
+    display: grid; grid-template-columns: 1fr 1fr; background: var(--surface-2);
+    padding: 4px; border-radius: 14px; margin-bottom: 18px; gap: 4px;
+  }
+  .role-tab {
+    padding: 10px 6px; text-align: center; font-size: 13px; font-weight: 900;
+    border-radius: 10px; color: var(--text-muted); cursor: pointer; transition: 0.2s;
+  }
+  .role-tab.active {
+    background: var(--primary); color: #ffffff;
+    box-shadow: 0 3px 10px rgba(220, 38, 38, 0.25);
+  }
+
+  .form-group { margin-bottom: 14px; }
+  label {
+    display: block; font-size: 11.5px; font-weight: 800; margin-bottom: 5px;
+    color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.3px;
+  }
+
+  .phone-input-wrap {
+    display: flex; align-items: center; border: 1.5px solid var(--border);
+    border-radius: 12px; background: var(--bg); overflow: hidden;
+  }
+  .phone-input-wrap:focus-within { border-color: var(--primary); }
+  .country-code {
+    padding: 12px 10px 12px 13px; font-size: 14px; font-weight: 800;
+    color: var(--text-muted); border-right: 1px solid var(--border); background: var(--surface-2);
+  }
+  .phone-input-wrap input { border: none; border-radius: 0; background: transparent; }
+
+  input {
+    width: 100%; padding: 12px 13px; border-radius: 12px;
+    border: 1.5px solid var(--border); background: var(--bg);
+    color: var(--text); font-size: 15px; font-weight: 700; outline: none;
+  }
+  input:focus { border-color: var(--primary); }
+
+  .btn-main {
+    width: 100%; padding: 14px; border: none; border-radius: 13px;
+    background: linear-gradient(135deg, #b91c1c, #dc2626); color: #ffffff;
+    font-size: 14.5px; font-weight: 900; cursor: pointer; margin-top: 4px;
+    box-shadow: 0 6px 18px rgba(220, 38, 38, 0.28);
+  }
+  .btn-main:active { transform: scale(0.97); }
+  .btn-main:disabled { opacity: 0.6; cursor: not-allowed; }
+
+  .btn-link {
+    background: none; border: none; color: var(--primary);
+    font-size: 12.5px; font-weight: 800; cursor: pointer; margin-top: 12px; display: inline-block;
+  }
+
+  .info-note {
+    background: var(--primary-soft); color: var(--primary);
+    font-size: 11.5px; font-weight: 700; padding: 10px 12px;
+    border-radius: 11px; margin-bottom: 14px; line-height: 1.45;
+  }
+
+  .footer-credit { margin-top: 22px; font-size: 11px; color: var(--text-muted); font-weight: 600; text-align: center; }
+
+  #toast {
+    position: fixed; top: 24px; left: 50%; transform: translateX(-50%) translateY(-14px);
+    background: #0f172a; color: #ffffff; padding: 10px 18px; border-radius: 24px;
+    font-size: 12.5px; font-weight: 700; opacity: 0; pointer-events: none;
+    transition: 0.25s ease; z-index: 9999; white-space: nowrap; box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<div id="splash-screen">
+  <div class="splash-logo-wrap">
+    <img src="logo.png" alt="Mobile Mart" onerror="this.style.display='none'; document.getElementById('splash-svg-fallback').style.display='block';">
+    <svg id="splash-svg-fallback" style="display:none;" width="86" height="86" viewBox="0 0 100 100">
+      <rect x="14" y="25" width="22" height="50" rx="5" fill="none" stroke="#0f172a" stroke-width="4"/>
+      <path d="M26 75 V35 C26 25, 42 25, 48 38 L55 52 L64 36 C70 25, 84 26, 84 38 V75" fill="none" stroke="#dc2626" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M12 58 C10 78, 52 84, 82 54 C96 38, 92 18, 72 20" fill="none" stroke="#dc2626" stroke-width="4.5" stroke-linecap="round"/>
+    </svg>
+  </div>
+  <div class="splash-brand">MOBILE MART</div>
+  <div class="splash-sub">Cloud Inventory & Store Management</div>
+  <div class="splash-bottom">Design by D Hossain • Office Road, Sonamura</div>
+</div>
+
+<div id="login-wrapper">
+  <div class="login-card">
+    <div class="brand-header">
+      <img src="logo.png" class="brand-logo-sm" alt="MM" onerror="this.style.display='none';">
+      <div style="font-size:20px; font-weight:900; color:var(--text);">Mobile Mart Login</div>
+      <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">Office Road, Sonamura • Tripura</div>
+    </div>
+
+    <div class="role-tabs" id="role-tabs-box">
+      <div class="role-tab active" id="tab-staff" onclick="switchLoginRole('staff')">Staff Login</div>
+      <div class="role-tab" id="tab-admin" onclick="switchLoginRole('admin')">Admin Login</div>
+    </div>
+
+    <div id="step-phone">
+      <div class="info-note" id="role-hint">
+        Staff Login: Enter your registered 10-digit mobile number (pre-approved by Admin) to enter directly.
+      </div>
+
+      <div class="form-group">
+        <label>Mobile Number *</label>
+        <div class="phone-input-wrap">
+          <span class="country-code">+91</span>
+          <input type="tel" id="login-phone" maxlength="10" inputmode="numeric" placeholder="Enter 10-digit mobile number" onkeydown="if(event.key==='Enter') handleDirectLogin()">
+        </div>
+      </div>
+
+      <button class="btn-main" id="login-btn" onclick="handleDirectLogin()">LOGIN TO DASHBOARD</button>
+    </div>
+
+    <div id="step-admin-pass" style="display:none; text-align:center;">
+      <div class="info-note" style="text-align:left;" id="admin-pass-msg">
+        Admin Security Active: Enter your Admin Password for +91 XXXXXXXXXX to continue.
+      </div>
+
+      <div class="form-group" style="text-align:left;">
+        <label>Admin Password *</label>
+        <input type="password" id="admin-pass-input" placeholder="Enter Admin Password" onkeydown="if(event.key==='Enter') verifyAdminPasswordAndLogin()">
+      </div>
+
+      <button class="btn-main" id="verify-pass-btn" onclick="verifyAdminPasswordAndLogin()">VERIFY PASSWORD & ENTER</button>
+      <button type="button" class="btn-link" onclick="resetToPhoneStep()">← Change Number</button>
+    </div>
+  </div>
+
+  <div class="footer-credit">Design by D Hossain • Mobile Mart Sonamura</div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  const ADMIN_PHONES = ["6909998882", "8798705561"];
+  let selectedRole = 'staff';
+  let pendingAdminPhone = '';
+  let expectedAdminPass = '';
+  let cachedActiveSessions = {};
+
+  document.addEventListener('contextmenu', e => {
+    if (!['INPUT'].includes(e.target.tagName)) e.preventDefault();
+  });
+
+  window.onload = function() {
+    const savedTheme = localStorage.getItem('mm_theme_v2') || 'light';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+
+    const existingAuth = JSON.parse(localStorage.getItem('mm_auth_user_v2') || 'null');
+
+    setTimeout(() => {
+      const splash = document.getElementById('splash-screen');
+      splash.style.opacity = '0';
+      setTimeout(() => {
+        splash.style.display = 'none';
+        if (existingAuth && existingAuth.phone && existingAuth.sessionId) {
+          window.location.replace('home.html');
+        } else {
+          document.getElementById('login-wrapper').style.display = 'flex';
+        }
+      }, 320);
+    }, 850);
+  };
+
+  function switchLoginRole(role) {
+    selectedRole = role;
+    document.getElementById('tab-staff').classList.toggle('active', role === 'staff');
+    document.getElementById('tab-admin').classList.toggle('active', role === 'admin');
+
+    const hint = document.getElementById('role-hint');
+    if (role === 'admin') {
+      hint.innerText = 'Admin Login: Enter owner mobile number. Password will be required if configured in Admin Panel.';
+    } else {
+      hint.innerText = 'Staff Login: Enter your registered 10-digit mobile number (pre-approved by Admin) to enter directly.';
+    }
+  }
+
+  function resetToPhoneStep() {
+    pendingAdminPhone = '';
+    expectedAdminPass = '';
+    document.getElementById('step-admin-pass').style.display = 'none';
+    document.getElementById('role-tabs-box').style.display = 'grid';
+    document.getElementById('step-phone').style.display = 'block';
+    document.getElementById('admin-pass-input').value = '';
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.innerText = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+</script>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+  import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDu411vc2ysi5mz1PpLUp4Lw8KIrfPObXE",
+    authDomain: "mobilemart-ghs.firebaseapp.com",
+    projectId: "mobilemart-ghs",
+    storageBucket: "mobilemart-ghs.firebasestorage.app",
+    messagingSenderId: "960083939975",
+    appId: "1:960083939975:web:f2145eac9b880e21781e22"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  const storeDocRef = doc(db, "mobilemart", "storeData");
+
+  function generateSessionId() {
+    return 'SES-' + Date.now() + '-' + Math.random().toString(36).substring(2, 10).toUpperCase();
+  }
+
+  async function completeAdminSession(phone, activeSessions) {
+    const newSessionId = generateSessionId();
+    activeSessions[phone] = {
+      sessionId: newSessionId,
+      role: 'admin',
+      loginAt: Date.now()
+    };
+
+    await setDoc(storeDocRef, { activeSessions }, { merge: true });
+
+    localStorage.setItem('mm_auth_user_v2', JSON.stringify({
+      role: 'admin',
+      name: 'D Hossain (Admin)',
+      phone: phone,
+      sessionId: newSessionId,
+      loginAt: new Date().toLocaleString('en-IN')
+    }));
+
+    showToast('Admin Login Successful!');
+    setTimeout(() => window.location.replace('home.html'), 300);
+  }
+
+  window.handleDirectLogin = async function() {
+    const phone = document.getElementById('login-phone').value.replace(/\D/g, '');
+    if (phone.length !== 10) {
+      showToast('Enter valid 10-digit mobile number');
+      return;
+    }
+
+    if (!navigator.onLine) {
+      showToast('Internet connection required to login');
+      return;
+    }
+
+    const btn = document.getElementById('login-btn');
+    btn.disabled = true;
+    btn.innerText = 'VERIFYING ACCESS...';
+
+    try {
+      const snap = await getDoc(storeDocRef);
+      const data = snap.exists() ? snap.data() : {};
+
+      const staffList = Array.isArray(data.staffUsers) ? data.staffUsers : [];
+      const activeSessions = (data.activeSessions && typeof data.activeSessions === 'object') ? { ...data.activeSessions } : {};
+      const adminPasswords = (data.adminPasswords && typeof data.adminPasswords === 'object') ? data.adminPasswords : {};
+
+      if (selectedRole === 'admin') {
+        if (!ADMIN_PHONES.includes(phone)) {
+          showToast('Unauthorized Admin Number!');
+          btn.disabled = false;
+          btn.innerText = 'LOGIN TO DASHBOARD';
+          return;
+        }
+
+        const savedPass = adminPasswords[phone];
+        if (savedPass && String(savedPass).trim().length > 0) {
+          pendingAdminPhone = phone;
+          expectedAdminPass = String(savedPass);
+          cachedActiveSessions = activeSessions;
+
+          document.getElementById('step-phone').style.display = 'none';
+          document.getElementById('role-tabs-box').style.display = 'none';
+          document.getElementById('step-admin-pass').style.display = 'block';
+          document.getElementById('admin-pass-msg').innerText = `Password protection is enabled for Admin (+91 ${phone}). Enter your password:`;
+          document.getElementById('admin-pass-input').value = '';
+          btn.disabled = false;
+          btn.innerText = 'LOGIN TO DASHBOARD';
+          return;
+        }
+
+        await completeAdminSession(phone, activeSessions);
+        return;
+      }
+
+      if (ADMIN_PHONES.includes(phone)) {
+        showToast('This is an Admin number. Use Admin Login tab.');
+        btn.disabled = false;
+        btn.innerText = 'LOGIN TO DASHBOARD';
+        return;
+      }
+
+      const staffMember = staffList.find(s => String(s.phone).replace(/\D/g, '') === phone);
+      if (!staffMember) {
+        showToast('Number not registered! Ask Admin to add you.');
+        btn.disabled = false;
+        btn.innerText = 'LOGIN TO DASHBOARD';
+        return;
+      }
+
+      const newSessionId = generateSessionId();
+      activeSessions[phone] = {
+        sessionId: newSessionId,
+        role: 'staff',
+        name: staffMember.name || 'Staff',
+        loginAt: Date.now()
+      };
+
+      await setDoc(storeDocRef, { activeSessions }, { merge: true });
+
+      localStorage.setItem('mm_auth_user_v2', JSON.stringify({
+        role: 'staff',
+        name: staffMember.name || 'Staff',
+        phone: phone,
+        sessionId: newSessionId,
+        loginAt: new Date().toLocaleString('en-IN')
+      }));
+
+      showToast(`Welcome, ${staffMember.name || 'Staff'}!`);
+      setTimeout(() => window.location.replace('home.html'), 300);
+
+    } catch (err) {
+      console.error("Login Error:", err);
+      showToast('Connection error! Check internet & try again.');
+      btn.disabled = false;
+      btn.innerText = 'LOGIN TO DASHBOARD';
+    }
+  };
+
+  window.verifyAdminPasswordAndLogin = async function() {
+    const typedPass = document.getElementById('admin-pass-input').value;
+    if (!typedPass) {
+      showToast('Enter Admin Password');
+      return;
+    }
+    if (typedPass !== expectedAdminPass) {
+      showToast('Wrong Admin Password!');
+      return;
+    }
+
+    const vBtn = document.getElementById('verify-pass-btn');
+    vBtn.disabled = true;
+    vBtn.innerText = 'LOGGING IN...';
+
+    try {
+      await completeAdminSession(pendingAdminPhone, cachedActiveSessions);
+    } catch (e) {
+      showToast('Error logging in! Try again');
+      vBtn.disabled = false;
+      vBtn.innerText = 'VERIFY PASSWORD & ENTER';
+    }
+  };
+</script>
+</body>
+</html>

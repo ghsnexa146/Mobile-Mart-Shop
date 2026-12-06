@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Mobile Mart - Daily Cash</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-2: #f1f5f9;
+    --primary: #dc2626;
+    --primary-dark: #991b1b;
+    --primary-soft: rgba(220, 38, 38, 0.10);
+    --text: #0f172a;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+    --success: #16a34a;
+    --success-soft: rgba(22, 163, 74, 0.12);
+    --warning: #d97706;
+    --danger: #dc2626;
+    --shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+    --ui-scale: 1;
+    --container-max: 720px;
+  }
+
+  [data-theme="dark"] {
+    --bg: #09090b;
+    --surface: #18181b;
+    --surface-2: #27272a;
+    --primary: #ef4444;
+    --primary-dark: #b91c1c;
+    --primary-soft: rgba(239, 68, 68, 0.15);
+    --text: #fafafa;
+    --text-muted: #a1a1aa;
+    --border: #27272a;
+    --success: #22c55e;
+    --success-soft: rgba(34, 197, 94, 0.15);
+    --danger: #ef4444;
+    --shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  input, textarea, select {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  html {
+    font-size: calc(16px * var(--ui-scale));
+    min-height: 100vh;
+    background-color: var(--bg);
+    color: var(--text);
+    overflow-x: hidden;
+  }
+
+  body {
+    min-height: 100vh;
+    background-color: var(--bg);
+    color: var(--text);
+    transition: background-color 0.25s ease, color 0.25s ease, opacity 0.2s ease;
+    padding-bottom: 88px;
+    animation: fadeInBody 0.25s ease both;
+  }
+
+  body.page-leaving { opacity: 0; }
+
+  @keyframes fadeInBody { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes popIn { from { opacity: 0; transform: translateY(12px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+  @keyframes sheetUp { from { opacity: 0; transform: translateY(100%); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes spinIcon { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+  header {
+    background: var(--surface);
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    border-bottom: 1.5px solid var(--border);
+  }
+  .header-left { display: flex; align-items: center; gap: 10px; }
+  .back-btn {
+    background: var(--primary-soft);
+    border: none;
+    color: var(--primary);
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .back-btn:active { transform: scale(0.9); }
+  .header-logo {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    padding: 3px;
+    object-fit: contain;
+    flex-shrink: 0;
+  }
+  .brand-title { font-size: 17px; font-weight: 900; color: var(--text); display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+  .cloud-badge {
+    font-size: 9.5px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    background: var(--success-soft);
+    color: var(--success);
+    font-weight: 800;
+  }
+  .cloud-badge.syncing { background: rgba(217, 119, 6, 0.15); color: var(--warning); }
+  .cloud-badge.offline { background: var(--primary-soft); color: var(--danger); }
+  .brand-sub { font-size: 11px; color: var(--text-muted); font-weight: 600; }
+
+  .icon-btn {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .spinning { animation: spinIcon 0.8s linear infinite; }
+
+  .container {
+    width: 100%;
+    max-width: var(--container-max);
+    margin: 0 auto;
+    padding: 14px;
+  }
+
+  .cash-banner {
+    background: linear-gradient(135deg, #991b1b, #dc2626 60%, #ef4444);
+    color: #ffffff;
+    border-radius: 20px;
+    padding: 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 10px 24px rgba(220, 38, 38, 0.24);
+  }
+  .banner-top { display: flex; justify-content: space-between; align-items: flex-start; }
+  .dl-btn {
+    background: #ffffff;
+    color: #dc2626;
+    border: none;
+    padding: 7px 11px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 900;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .dl-btn:active { transform: scale(0.94); }
+
+  .cash-split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    background: rgba(0, 0, 0, 0.18);
+    border-radius: 14px;
+    padding: 10px 12px;
+    margin-top: 12px;
+  }
+  .c-lbl { font-size: 9.5px; font-weight: 800; opacity: 0.88; text-transform: uppercase; }
+  .c-val { font-size: 18px; font-weight: 900; margin-top: 2px; }
+
+  .filter-bar { display: grid; grid-template-columns: 1.25fr 1fr; gap: 8px; margin-bottom: 12px; }
+  input, select {
+    width: 100%; padding: 10.5px 12px; border-radius: 12px;
+    border: 1.5px solid var(--border); background: var(--surface);
+    color: var(--text); font-size: 13px; font-weight: 600; outline: none;
+  }
+  input:focus, select:focus { border-color: var(--primary); }
+
+  .entry-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4.5px solid var(--success);
+    border-radius: 16px;
+    padding: 13px 14px;
+    margin-bottom: 10px;
+    box-shadow: var(--shadow);
+    animation: popIn 0.25s ease both;
+  }
+  .entry-card.out { border-left-color: var(--danger); }
+
+  .entry-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .entry-title { font-size: 15px; font-weight: 800; }
+  .entry-meta { font-size: 11.5px; color: var(--text-muted); margin-top: 3px; font-weight: 600; }
+  .entry-amt { font-size: 17px; font-weight: 900; text-align: right; white-space: nowrap; }
+  .amt-in { color: var(--success); }
+  .amt-out { color: var(--danger); }
+
+  .entry-footer {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border);
+  }
+  .photo-pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px;
+    border-radius: 9px; background: var(--primary-soft); color: var(--primary);
+    border: none; font-size: 11.5px; font-weight: 800; cursor: pointer;
+  }
+
+  .action-group { display: flex; align-items: center; gap: 6px; }
+  .edit-btn {
+    padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--text); font-size: 11.5px; font-weight: 800; cursor: pointer;
+  }
+  .del-btn {
+    padding: 5px 10px; border-radius: 8px; border: none;
+    background: var(--primary-soft); color: var(--danger); font-size: 11.5px; font-weight: 800; cursor: pointer;
+  }
+
+  .bottom-dock {
+    position: fixed !important; bottom: 0 !important; left: 0; right: 0; width: 100%;
+    background: var(--surface); border-top: 1.5px solid var(--border);
+    padding: 10px 14px 14px 14px; z-index: 95;
+    box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.06);
+  }
+  .dock-inner {
+    width: 100%;
+    max-width: var(--container-max);
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .dock-btn {
+    padding: 13px; border: none; border-radius: 13px; color: #ffffff;
+    font-size: 14px; font-weight: 900; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .dock-btn:active { transform: scale(0.96); }
+  .btn-in { background: var(--success); }
+  .btn-out { background: var(--primary); }
+
+  .sheet-backdrop {
+    position: fixed; inset: 0; background: rgba(9, 9, 11, 0.65);
+    backdrop-filter: blur(4px); z-index: 900; display: none;
+    align-items: flex-end; justify-content: center;
+  }
+  .sheet-card {
+    background: var(--surface); border-top: 3.5px solid var(--primary);
+    border-radius: 24px 24px 0 0; padding: 20px 18px 28px 18px;
+    width: 100%; max-width: 500px; box-shadow: 0 -10px 30px rgba(0,0,0,0.25);
+    animation: sheetUp 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .form-group { margin-bottom: 12px; position: relative; }
+  label { display: block; font-size: 11.5px; font-weight: 700; margin-bottom: 4px; color: var(--text-muted); }
+  .sheet-card input, .sheet-card select { background: var(--bg); }
+
+  .sug-dropdown {
+    position: absolute; left: 0; right: 0; top: 100%; margin-top: 4px;
+    background: var(--surface); border: 1.5px solid var(--primary);
+    border-radius: 12px; max-height: 175px; overflow-y: auto;
+    z-index: 950; box-shadow: 0 10px 25px rgba(0,0,0,0.18); display: none;
+  }
+  .sug-item {
+    padding: 9px 12px; font-size: 13px; font-weight: 700; color: var(--text);
+    border-bottom: 1px solid var(--border); display: flex;
+    justify-content: space-between; align-items: center; cursor: pointer;
+  }
+  .sug-item:last-child { border-bottom: none; }
+  .sug-cat {
+    font-size: 9.5px; font-weight: 800; padding: 2px 7px; border-radius: 6px;
+    background: var(--surface-2); color: var(--text-muted); text-transform: uppercase;
+  }
+
+  .upload-box {
+    border: 2px dashed var(--primary); background: var(--primary-soft);
+    border-radius: 14px; padding: 12px; text-align: center;
+    color: var(--primary); font-size: 13px; font-weight: 800;
+    cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .preview-wrap {
+    display: none; margin-top: 10px; position: relative;
+    border-radius: 12px; overflow: hidden; border: 1.5px solid var(--border);
+  }
+  .preview-wrap img { width: 100%; max-height: 140px; object-fit: cover; display: block; }
+  .remove-img-btn {
+    position: absolute; top: 6px; right: 6px; background: rgba(15, 23, 42, 0.8);
+    color: #fff; border: none; border-radius: 8px; padding: 4px 8px;
+    font-size: 11px; font-weight: 800; cursor: pointer;
+  }
+
+  .btn-submit {
+    width: 100%; padding: 13.5px; border: none; border-radius: 12px;
+    background: var(--primary); color: #ffffff; font-size: 14px;
+    font-weight: 900; cursor: pointer; margin-top: 4px;
+  }
+
+  #photo-viewer {
+    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.92);
+    z-index: 9900; display: none; flex-direction: column;
+    align-items: center; justify-content: center; padding: 16px;
+  }
+  #photo-viewer img { max-width: 100%; max-height: 78vh; border-radius: 14px; }
+
+  #confirm-modal {
+    position: fixed; inset: 0; background: rgba(9, 9, 11, 0.65);
+    backdrop-filter: blur(4px); z-index: 9800; display: none;
+    align-items: center; justify-content: center; padding: 24px;
+  }
+  .modal-box {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 22px; padding: 22px; width: 100%; max-width: 320px; text-align: center;
+  }
+
+  #toast {
+    position: fixed; top: 70px; left: 50%; transform: translateX(-50%) translateY(-14px);
+    background: #0f172a; color: #ffffff; padding: 9px 18px; border-radius: 24px;
+    font-size: 12.5px; font-weight: 700; opacity: 0; pointer-events: none;
+    transition: 0.25s ease; z-index: 9950; white-space: nowrap;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<div id="photo-viewer" onclick="if(event.target===this) closePhotoViewer()">
+  <div style="width:100%; max-width:440px; display:flex; justify-content:space-between; align-items:center; color:#fff; margin-bottom:12px;">
+    <span style="font-size:14px; font-weight:800;" id="pv-caption">Receipt Photo</span>
+    <button onclick="closePhotoViewer()" style="background:#dc2626; color:#fff; border:none; padding:6px 12px; border-radius:9px; font-weight:900;">Close ✕</button>
+  </div>
+  <img id="pv-img" src="" alt="Bill Photo">
+</div>
+
+<div id="confirm-modal">
+  <div class="modal-box">
+    <h4 style="font-size:17px; font-weight:900;" id="m-title">Confirm</h4>
+    <p style="font-size:13px; color:var(--text-muted); margin-top:6px;" id="m-msg">Delete this entry?</p>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:18px;">
+      <button onclick="closeConfirm()" style="padding:11px; border-radius:11px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); font-weight:800;">Cancel</button>
+      <button id="m-confirm-btn" style="padding:11px; border-radius:11px; border:none; background:var(--primary); color:#fff; font-weight:800;">Delete</button>
+    </div>
+  </div>
+</div>
+
+<header>
+  <div class="header-left">
+    <button class="back-btn" onclick="handleBack()">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="15 18 9 12 15 6"></polyline></svg>
+    </button>
+    <img src="logo.png" class="header-logo" alt="MM" onerror="this.style.display='none';">
+    <div>
+      <div class="brand-title">
+        <span>Daily Cash</span>
+        <span class="cloud-badge" id="cloud-pill">SYNCED</span>
+      </div>
+      <div class="brand-sub">Mobile Mart • 30-Day Cashbook</div>
+    </div>
+  </div>
+  <div style="display:flex; gap:7px;">
+    <button class="icon-btn" onclick="pullFromCloud(true)" title="Sync Now">
+      <svg id="sync-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+        <polyline points="23 4 23 10 17 10"></polyline>
+        <polyline points="1 20 1 14 7 14"></polyline>
+        <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+      </svg>
+    </button>
+    <button class="icon-btn" onclick="toggleTheme()" title="Theme">
+      <svg id="theme-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<div class="container">
+  <div class="cash-banner">
+    <div class="banner-top">
+      <div>
+        <div style="font-size:10px; font-weight:800; opacity:0.88;">NET CASH BALANCE (30 DAYS)</div>
+        <div style="font-size:25px; font-weight:900; margin-top:2px;" id="net-30-days">₹0</div>
+        <div style="font-size:11px; opacity:0.9; margin-top:2px;" id="today-net-label">Today's Net: ₹0</div>
+      </div>
+      <button class="dl-btn" onclick="downloadCashSummaryPdf()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+        <span>Summary PDF</span>
+      </button>
+    </div>
+
+    <div class="cash-split">
+      <div>
+        <div class="c-lbl">Total Cash In (+)</div>
+        <div class="c-val" id="tot-cash-in">₹0</div>
+      </div>
+      <div style="border-left:1px solid rgba(255,255,255,0.22); padding-left:12px;">
+        <div class="c-lbl">Total Cash Out (-)</div>
+        <div class="c-val" id="tot-cash-out">₹0</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="filter-bar">
+    <select id="range-filter" onchange="document.getElementById('date-filter').value=''; renderCashList();">
+      <option value="30">Last 30 Days</option>
+      <option value="today">Today Only</option>
+      <option value="7">Last 7 Days</option>
+      <option value="all">All Records</option>
+    </select>
+    <input type="date" id="date-filter" onchange="renderCashList()">
+  </div>
+
+  <div id="cash-list-box"></div>
+</div>
+
+<div class="bottom-dock">
+  <div class="dock-inner">
+    <button class="dock-btn btn-in" onclick="openCashSheet('in')">+ Cash In</button>
+    <button class="dock-btn btn-out" onclick="openCashSheet('out')">- Cash Out</button>
+  </div>
+</div>
+
+<div class="sheet-backdrop" id="cash-sheet" onclick="if(event.target===this) closeCashSheet()">
+  <div class="sheet-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--border);">
+      <span style="font-size:16px; font-weight:900; color:var(--primary);" id="sheet-title">+ Cash In Entry</span>
+      <button onclick="closeCashSheet()" style="width:32px; height:32px; border-radius:10px; border:none; background:var(--surface-2); color:var(--text); font-weight:900;">✕</button>
+    </div>
+
+    <input type="hidden" id="entry-type" value="in">
+    <input type="hidden" id="edit-entry-id" value="">
+
+    <div style="display:grid; grid-template-columns:1.2fr 1fr; gap:10px;">
+      <div class="form-group">
+        <label>Amount (₹) *</label>
+        <input type="number" id="entry-amt" placeholder="0">
+      </div>
+      <div class="form-group">
+        <label>Date *</label>
+        <input type="date" id="entry-date">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Description / Item Note *</label>
+      <input type="text" id="entry-note" autocomplete="off" placeholder="Tap or type item (e.g. Charger, Display, CCTV, PC)" onfocus="showSuggestions()" oninput="showSuggestions()">
+      <div class="sug-dropdown" id="sug-dropdown"></div>
+    </div>
+
+    <div class="form-group">
+      <label>Bill / Receipt Photo (Optional)</label>
+      <div class="upload-box" onclick="document.getElementById('photo-input').click()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+        <span>Upload / Capture Receipt Photo</span>
+      </div>
+      <input type="file" id="photo-input" accept="image/*" style="display:none;" onchange="handlePhotoSelect(event)">
+
+      <div class="preview-wrap" id="photo-preview-wrap">
+        <img id="photo-preview-img" src="" alt="Preview">
+        <button type="button" class="remove-img-btn" onclick="clearSelectedPhoto()">Remove ✕</button>
+      </div>
+    </div>
+
+    <button class="btn-submit" id="save-entry-btn" onclick="saveCashEntry()">SAVE CASH ENTRY</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  const ADMIN_PHONES = ["6909998882", "8798705561"];
+  const authSession = JSON.parse(localStorage.getItem('mm_auth_user_v2') || 'null');
+  if (!authSession || !authSession.phone) {
+    window.location.replace('index.html');
+  }
+
+  document.documentElement.style.setProperty('--ui-scale', localStorage.getItem('mm_font_scale_v2') || '1');
+  document.documentElement.style.setProperty('--container-max', localStorage.getItem('mm_screen_width_v2') || '720px');
+
+  const ITEM_SUGGESTIONS = [
+    { name: "Tempered Glass", cat: "Mobile" },
+    { name: "Mobile Cover / Back Case", cat: "Mobile" },
+    { name: "Fast Charger & Adapter", cat: "Mobile" },
+    { name: "Display / Combo Replacement", cat: "Mobile" },
+    { name: "Mobile Repairing Service", cat: "Mobile" },
+    { name: "Mobile Battery Replacement", cat: "Mobile" },
+    { name: "Daily Counter Sale", cat: "Shop" },
+    { name: "CCTV Camera Installation", cat: "CCTV" },
+    { name: "Custom PC Build / Desktop", cat: "PC" },
+    { name: "Wholesale Stock Purchase", cat: "Expense" }
+  ];
+
+  document.addEventListener('contextmenu', e => {
+    if (!['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) e.preventDefault();
+  });
+
+  document.addEventListener('click', e => {
+    const drop = document.getElementById('sug-dropdown');
+    const inp = document.getElementById('entry-note');
+    if (drop && e.target !== inp && !drop.contains(e.target)) drop.style.display = 'none';
+  });
+
+  let dailyCash = JSON.parse(localStorage.getItem('mm_daily_cash_v2')) || [];
+  let lastCloudTs = Number(localStorage.getItem('mm_cloud_ts_v2')) || 0;
+  let currentPhotoBase64 = '';
+
+  function showSuggestions() {
+    const val = document.getElementById('entry-note').value.trim().toLowerCase();
+    const drop = document.getElementById('sug-dropdown');
+    const filtered = val ? ITEM_SUGGESTIONS.filter(x => x.name.toLowerCase().includes(val)) : ITEM_SUGGESTIONS;
+    if (filtered.length === 0) { drop.style.display = 'none'; return; }
+    drop.innerHTML = filtered.map(item => `<div class="sug-item" onclick="selectSuggestion('${item.name.replace(/'/g, "\\'")}')"><span>${item.name}</span><span class="sug-cat">${item.cat}</span></div>`).join('');
+    drop.style.display = 'block';
+  }
+
+  function selectSuggestion(text) {
+    document.getElementById('entry-note').value = text;
+    document.getElementById('sug-dropdown').style.display = 'none';
+  }
+
+  function handleBack() {
+    if (document.getElementById('photo-viewer').style.display === 'flex') { closePhotoViewer(); return; }
+    if (document.getElementById('cash-sheet').style.display === 'flex') { closeCashSheet(); return; }
+    document.body.classList.add('page-leaving');
+    setTimeout(() => { window.location.replace('home.html'); }, 150);
+  }
+
+  let modalCb = null;
+  function openConfirm(title, msg, cb) {
+    document.getElementById('m-title').innerText = title;
+    document.getElementById('m-msg').innerText = msg;
+    modalCb = cb;
+    document.getElementById('confirm-modal').style.display = 'flex';
+  }
+  function closeConfirm() { document.getElementById('confirm-modal').style.display = 'none'; modalCb = null; }
+  document.getElementById('m-confirm-btn').onclick = () => { if (modalCb) modalCb(); closeConfirm(); };
+
+  window.onload = function() {
+    const savedTheme = localStorage.getItem('mm_theme_v2') || 'light';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    updateThemeIcon(savedTheme);
+    renderCashList();
+    if (window.startFirebaseListener) window.startFirebaseListener();
+  };
+
+  function handlePhotoSelect(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const img = new Image();
+      img.onload = function() {
+        const canvas = document.createElement('canvas');
+        const maxDim = 900;
+        let w = img.width, h = img.height;
+        if (w > maxDim || h > maxDim) {
+          if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+          else { w = Math.round((w * maxDim) / h); h = maxDim; }
+        }
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        currentPhotoBase64 = canvas.toDataURL('image/jpeg', 0.72);
+        document.getElementById('photo-preview-img').src = currentPhotoBase64;
+        document.getElementById('photo-preview-wrap').style.display = 'block';
+        showToast('Photo Attached!');
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function clearSelectedPhoto() {
+    currentPhotoBase64 = '';
+    document.getElementById('photo-input').value = '';
+    document.getElementById('photo-preview-img').src = '';
+    document.getElementById('photo-preview-wrap').style.display = 'none';
+  }
+
+  function viewSavedPhoto(id) {
+    const item = dailyCash.find(x => x.id === id);
+    if (!item || !item.photo) return;
+    document.getElementById('pv-caption').innerText = `${item.note} (${item.dateStr})`;
+    document.getElementById('pv-img').src = item.photo;
+    document.getElementById('photo-viewer').style.display = 'flex';
+  }
+  function closePhotoViewer() { document.getElementById('photo-viewer').style.display = 'none'; document.getElementById('pv-img').src = ''; }
+
+  function setSyncPill(state, txt) {
+    const p = document.getElementById('cloud-pill');
+    const ic = document.getElementById('sync-icon');
+    p.className = 'cloud-badge ' + (state === 'syncing' ? 'syncing' : (state === 'offline' ? 'offline' : ''));
+    p.innerText = txt;
+    if (state === 'syncing') ic.classList.add('spinning');
+    else ic.classList.remove('spinning');
+  }
+
+  function openCashSheet(type) {
+    document.getElementById('edit-entry-id').value = '';
+    document.getElementById('entry-type').value = type;
+    document.getElementById('sheet-title').innerText = type === 'in' ? '+ Cash In Entry' : '- Cash Out Entry';
+    document.getElementById('sheet-title').style.color = type === 'in' ? 'var(--success)' : 'var(--primary)';
+    document.getElementById('save-entry-btn').innerText = 'SAVE CASH ENTRY';
+    document.getElementById('save-entry-btn').style.background = type === 'in' ? 'var(--success)' : 'var(--primary)';
+    document.getElementById('entry-amt').value = '';
+    document.getElementById('entry-note').value = '';
+    document.getElementById('entry-date').value = new Date().toISOString().slice(0, 10);
+    clearSelectedPhoto();
+    document.getElementById('cash-sheet').style.display = 'flex';
+  }
+
+  function editCashEntry(id) {
+    const item = dailyCash.find(x => x.id === id);
+    if (!item) return;
+    document.getElementById('edit-entry-id').value = item.id;
+    document.getElementById('entry-type').value = item.type;
+    document.getElementById('sheet-title').innerText = item.type === 'in' ? 'Edit Cash In Entry' : 'Edit Cash Out Entry';
+    document.getElementById('save-entry-btn').innerText = 'UPDATE ENTRY';
+    document.getElementById('entry-amt').value = item.amount;
+    document.getElementById('entry-date').value = item.dateStr;
+    document.getElementById('entry-note').value = item.note;
+    if (item.photo) {
+      currentPhotoBase64 = item.photo;
+      document.getElementById('photo-preview-img').src = item.photo;
+      document.getElementById('photo-preview-wrap').style.display = 'block';
+    } else { clearSelectedPhoto(); }
+    document.getElementById('cash-sheet').style.display = 'flex';
+  }
+
+  function closeCashSheet() { document.getElementById('cash-sheet').style.display = 'none'; clearSelectedPhoto(); }
+
+  function saveCashEntry() {
+    const editId = document.getElementById('edit-entry-id').value;
+    const type = document.getElementById('entry-type').value;
+    const amt = Number(document.getElementById('entry-amt').value);
+    const dateStr = document.getElementById('entry-date').value || new Date().toISOString().slice(0, 10);
+    const note = document.getElementById('entry-note').value.trim();
+    if (!amt || amt <= 0 || !note) { showToast('Enter valid amount & note'); return; }
+
+    if (editId) {
+      const idx = dailyCash.findIndex(x => String(x.id) === String(editId));
+      if (idx !== -1) { dailyCash[idx].amount = amt; dailyCash[idx].dateStr = dateStr; dailyCash[idx].note = note; dailyCash[idx].photo = currentPhotoBase64; }
+    } else {
+      const timeStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+      dailyCash.unshift({ id: Date.now(), type, amount: amt, dateStr, timeStr, note, photo: currentPhotoBase64 });
+    }
+
+    localStorage.setItem('mm_daily_cash_v2', JSON.stringify(dailyCash));
+    closeCashSheet(); renderCashList();
+    if (window.pushToCloud) window.pushToCloud();
+    showToast(editId ? 'Entry Updated!' : 'Entry Saved!');
+  }
+
+  function deleteCashEntry(id) {
+    openConfirm('Delete Entry?', 'Remove this cash record permanently?', () => {
+      dailyCash = dailyCash.filter(x => x.id !== id);
+      localStorage.setItem('mm_daily_cash_v2', JSON.stringify(dailyCash));
+      renderCashList();
+      if (window.pushToCloud) window.pushToCloud();
+      showToast('Deleted');
+    });
+  }
+
+  function getFilteredList() {
+    const range = document.getElementById('range-filter').value;
+    const specificDate = document.getElementById('date-filter').value;
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const nowMs = Date.now();
+    return dailyCash.filter(item => {
+      if (specificDate) return item.dateStr === specificDate;
+      if (range === 'today') return item.dateStr === todayStr;
+      if (range === '7') return (nowMs - new Date(item.dateStr).getTime()) <= 7 * 86400000;
+      if (range === '30') return (nowMs - new Date(item.dateStr).getTime()) <= 30 * 86400000;
+      return true;
+    });
+  }
+
+  function renderCashList() {
+    const todayStr = new Date().toISOString().slice(0, 10);
+    let todayIn = 0, todayOut = 0;
+    dailyCash.forEach(x => {
+      if (x.dateStr === todayStr) {
+        if (x.type === 'in') todayIn += Number(x.amount || 0);
+        else todayOut += Number(x.amount || 0);
+      }
+    });
+    const todayNet = todayIn - todayOut;
+    document.getElementById('today-net-label').innerText = `Today's Net: ${todayNet < 0 ? '-' : ''}₹${Math.abs(todayNet).toLocaleString('en-IN')}`;
+
+    const list = getFilteredList();
+    let totIn = 0, totOut = 0;
+    list.forEach(x => {
+      if (x.type === 'in') totIn += Number(x.amount || 0);
+      else totOut += Number(x.amount || 0);
+    });
+    const net = totIn - totOut;
+
+    document.getElementById('tot-cash-in').innerText = '₹' + totIn.toLocaleString('en-IN');
+    document.getElementById('tot-cash-out').innerText = '₹' + totOut.toLocaleString('en-IN');
+    document.getElementById('net-30-days').innerText = (net < 0 ? '-' : '') + '₹' + Math.abs(net).toLocaleString('en-IN');
+
+    const box = document.getElementById('cash-list-box');
+    if (list.length === 0) {
+      box.innerHTML = '<div style="background:var(--surface); border:1px solid var(--border); border-radius:18px; padding:28px 16px; text-align:center; color:var(--text-muted); font-size:13px;">No cash entries found.</div>';
+      return;
+    }
+
+    box.innerHTML = list.map((item, idx) => {
+      const isIn = item.type === 'in';
+      return `
+        <div class="entry-card ${isIn ? '' : 'out'}" style="animation-delay:${Math.min(idx * 0.03, 0.25)}s;">
+          <div class="entry-top">
+            <div style="flex:1;">
+              <div class="entry-title">${item.note}</div>
+              <div class="entry-meta">${item.dateStr} • ${item.timeStr || ''}</div>
+            </div>
+            <div class="entry-amt ${isIn ? 'amt-in' : 'amt-out'}">${isIn ? '+' : '-'} ₹${Number(item.amount).toLocaleString('en-IN')}</div>
+          </div>
+          <div class="entry-footer">
+            <div>
+              ${item.photo ? `<button class="photo-pill" onclick="viewSavedPhoto(${item.id})"><span>View Photo</span></button>` : `<span style="font-size:11px; color:var(--text-muted); font-weight:600;">No photo attached</span>`}
+            </div>
+            <div class="action-group">
+              <button class="edit-btn" onclick="editCashEntry(${item.id})">Edit</button>
+              <button class="del-btn" onclick="deleteCashEntry(${item.id})">Delete</button>
+            </div>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  // --- 1-CLICK CASHBOOK SUMMARY PDF ---
+  function downloadCashSummaryPdf() {
+    const list = getFilteredList();
+    if (list.length === 0) { showToast('No data to download'); return; }
+    if (!window.jspdf || !window.jspdf.jsPDF) { showToast('PDF Engine loading...'); return; }
+
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+    let totIn = 0, totOut = 0;
+    list.forEach(r => { if (r.type === 'in') totIn += Number(r.amount); else totOut += Number(r.amount); });
+
+    doc.setFillColor(220, 38, 38);
+    doc.rect(0, 0, 210, 38, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(19);
+    doc.text('MOBILE MART', 14, 16);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9.5);
+    doc.text('Office Road, Sonamura, Tripura  |  +91 6909998882', 14, 24);
+
+    doc.setFillColor(255, 255, 255);
+    doc.roundedRect(142, 11, 54, 13, 3, 3, 'F');
+    doc.setTextColor(220, 38, 38);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9);
+    doc.text('CASH SUMMARY', 169, 19, { align: 'center' });
+
+    let y = 46;
+    doc.setFillColor(248, 250, 252);
+    doc.roundedRect(14, y, 182, 18, 3, 3, 'F');
+    doc.setTextColor(22, 163, 74);
+    doc.setFontSize(10);
+    doc.text(`Total Cash In: Rs. ${totIn.toLocaleString('en-IN')}`, 19, y + 7.5);
+    doc.setTextColor(220, 38, 38);
+    doc.text(`Total Cash Out: Rs. ${totOut.toLocaleString('en-IN')}`, 102, y + 7.5);
+    doc.setTextColor(15, 23, 42);
+    doc.text(`Net Cash Balance: Rs. ${(totIn - totOut).toLocaleString('en-IN')}`, 19, y + 14.5);
+
+    y += 24;
+    doc.setFillColor(15, 23, 42);
+    doc.rect(14, y, 182, 8.5, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(9.5);
+    doc.text('Date & Time', 18, y + 6);
+    doc.text('Description / Item', 58, y + 6);
+    doc.text('Type', 152, y + 6);
+    doc.text('Amount', 192, y + 6, { align: 'right' });
+    y += 14;
+
+    doc.setTextColor(15, 23, 42);
+    list.forEach(r => {
+      if (y > 272) { doc.addPage(); y = 20; }
+      doc.setFont('helvetica', 'normal');
+      doc.text(`${r.dateStr} ${r.timeStr || ''}`, 18, y);
+      doc.setFont('helvetica', 'bold');
+      doc.text(String(r.note).substring(0, 42), 58, y);
+      doc.text(r.type === 'in' ? 'CASH IN' : 'CASH OUT', 152, y);
+      doc.text(`${r.type === 'in' ? '+' : '-'} Rs.${r.amount}`, 192, y, { align: 'right' });
+      doc.setDrawColor(226, 232, 240);
+      doc.line(14, y + 3, 196, y + 3);
+      y += 8.5;
+    });
+
+    const fname = `MobileMart_Cash_Summary_${new Date().toISOString().slice(0,10)}.pdf`;
+    const b64 = doc.output('datauristring').split(',')[1];
+    const a = document.createElement('a');
+    a.href = `data:application/pdf;name=${fname};base64,${b64}`;
+    a.download = fname;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    showToast('Cash Summary PDF Downloaded!');
+  }
+
+  function toggleTheme() {
+    const cur = document.documentElement.getAttribute('data-theme');
+    const next = cur === 'light' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', next);
+    localStorage.setItem('mm_theme_v2', next);
+    updateThemeIcon(next);
+  }
+  function updateThemeIcon(t) {
+    document.getElementById('theme-icon').innerHTML = t === 'dark'
+      ? '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line>'
+      : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.innerText = msg; t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2200);
+  }
+</script>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+  import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDu411vc2ysi5mz1PpLUp4Lw8KIrfPObXE",
+    authDomain: "mobilemart-ghs.firebaseapp.com",
+    projectId: "mobilemart-ghs",
+    storageBucket: "mobilemart-ghs.firebasestorage.app",
+    messagingSenderId: "960083939975",
+    appId: "1:960083939975:web:f2145eac9b880e21781e22"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  const storeDocRef = doc(db, "mobilemart", "storeData");
+  let unsubscribeFirebase = null;
+
+  function applyCloudSnapshot(data) {
+    if (!data) return;
+    if (Array.isArray(data.blockedPhones)) {
+      localStorage.setItem('mm_blocked_phones_v2', JSON.stringify(data.blockedPhones));
+      if (authSession && !ADMIN_PHONES.includes(authSession.phone) && data.blockedPhones.includes(authSession.phone)) {
+        localStorage.removeItem('mm_auth_user_v2');
+        window.location.replace('index.html');
+        return;
+      }
+    }
+    if (Array.isArray(data.staffUsers)) localStorage.setItem('mm_staff_users_v2', JSON.stringify(data.staffUsers));
+
+    if (Number(data.ts) > lastCloudTs) {
+      lastCloudTs = Number(data.ts);
+      localStorage.setItem('mm_cloud_ts_v2', lastCloudTs);
+      if (Array.isArray(data.dailyCash)) {
+        const localPhotoMap = new Map(dailyCash.filter(x => x.photo).map(x => [x.id, x.photo]));
+        dailyCash = data.dailyCash.map(item => ({ ...item, photo: localPhotoMap.get(item.id) || '' }));
+        localStorage.setItem('mm_daily_cash_v2', JSON.stringify(dailyCash));
+      }
+      if (Array.isArray(data.folderStock)) localStorage.setItem('mm_folder_stock_v2', JSON.stringify(data.folderStock));
+      if (Array.isArray(data.newOrders)) localStorage.setItem('mm_orders_v2', JSON.stringify(data.newOrders));
+      if (Array.isArray(data.creditParties)) localStorage.setItem('mm_credit_parties_v2', JSON.stringify(data.creditParties));
+      if (Array.isArray(data.cctvPasswords)) localStorage.setItem('mm_cctv_pass_v2', JSON.stringify(data.cctvPasswords));
+      if (Array.isArray(data.savedEstimates)) localStorage.setItem('mm_cctv_estimates_v2', JSON.stringify(data.savedEstimates));
+      if (Array.isArray(data.repairJobs)) localStorage.setItem('mm_repairs_v2', JSON.stringify(data.repairJobs));
+      renderCashList();
+      setSyncPill('ok', 'UPDATED');
+    } else {
+      setSyncPill('ok', 'SYNCED');
+    }
+  }
+
+  window.pushToCloud = async function() {
+    if (!navigator.onLine) { setSyncPill('offline', 'OFFLINE'); return; }
+    setSyncPill('syncing', 'SYNCING');
+    const ts = Date.now();
+    lastCloudTs = ts;
+    localStorage.setItem('mm_cloud_ts_v2', ts);
+
+    const syncSafeCash = dailyCash.map(({ photo, ...rest }) => ({ ...rest, hasPhoto: !!photo }));
+    const payload = {
+      ts,
+      folderStock: JSON.parse(localStorage.getItem('mm_folder_stock_v2')) || [],
+      newOrders: JSON.parse(localStorage.getItem('mm_orders_v2')) || [],
+      staffUsers: JSON.parse(localStorage.getItem('mm_staff_users_v2')) || [],
+      blockedPhones: JSON.parse(localStorage.getItem('mm_blocked_phones_v2')) || [],
+      creditParties: JSON.parse(localStorage.getItem('mm_credit_parties_v2')) || [],
+      cctvPasswords: JSON.parse(localStorage.getItem('mm_cctv_pass_v2')) || [],
+      savedEstimates: JSON.parse(localStorage.getItem('mm_cctv_estimates_v2')) || [],
+      repairJobs: JSON.parse(localStorage.getItem('mm_repairs_v2')) || [],
+      dailyCash: syncSafeCash
+    };
+
+    try { await setDoc(storeDocRef, payload, { merge: true }); setSyncPill('ok', 'SYNCED'); }
+    catch (e) { setSyncPill('offline', 'ERR'); }
+  };
+
+  window.pullFromCloud = async function(showMsg = false) {
+    if (!navigator.onLine) { setSyncPill('offline', 'OFFLINE'); return; }
+    if (showMsg) setSyncPill('syncing', 'CHECKING');
+    try {
+      const snap = await getDoc(storeDocRef);
+      if (snap.exists() && Number(snap.data().ts) > lastCloudTs) { applyCloudSnapshot(snap.data()); return; }
+      setSyncPill('ok', 'SYNCED');
+      if (showMsg) showToast('Already Up to Date');
+    } catch (e) { setSyncPill('offline', 'OFFLINE'); }
+  };
+
+  window.startFirebaseListener = function() {
+    if (unsubscribeFirebase) return;
+    unsubscribeFirebase = onSnapshot(storeDocRef, (snap) => {
+      if (snap.exists()) applyCloudSnapshot(snap.data());
+      else setSyncPill('ok', 'SYNCED');
+    });
+  };
+
+  if (localStorage.getItem('mm_auto_sync_v2') !== 'false') window.startFirebaseListener();
+</script>
+</body>
+</html>

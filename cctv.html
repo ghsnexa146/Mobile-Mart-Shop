@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Mobile Mart - CCTV Estimate & Vault</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-2: #f1f5f9;
+    --primary: #dc2626;
+    --primary-dark: #991b1b;
+    --primary-soft: rgba(220, 38, 38, 0.10);
+    --text: #0f172a;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+    --success: #16a34a;
+    --success-soft: rgba(22, 163, 74, 0.12);
+    --danger: #dc2626;
+    --shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+    --ui-scale: 1;
+    --container-max: 720px;
+  }
+
+  [data-theme="dark"] {
+    --bg: #09090b;
+    --surface: #18181b;
+    --surface-2: #27272a;
+    --primary: #ef4444;
+    --primary-dark: #b91c1c;
+    --primary-soft: rgba(239, 68, 68, 0.15);
+    --text: #fafafa;
+    --text-muted: #a1a1aa;
+    --border: #27272a;
+    --success: #22c55e;
+    --success-soft: rgba(34, 197, 94, 0.15);
+    --danger: #ef4444;
+    --shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  input, textarea, select {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  html {
+    font-size: calc(16px * var(--ui-scale));
+    min-height: 100vh;
+    background-color: var(--bg);
+    color: var(--text);
+    overflow-x: hidden;
+  }
+
+  body {
+    min-height: 100vh;
+    background-color: var(--bg);
+    color: var(--text);
+    transition: background-color 0.25s ease, color 0.25s ease, opacity 0.2s ease;
+    padding-bottom: 84px;
+    animation: fadeInBody 0.22s ease both;
+  }
+
+  body.page-leaving { opacity: 0; }
+
+  @keyframes fadeInBody { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes fadeInOnly { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes sheetUp { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes spinIcon { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+  header {
+    background: var(--surface);
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    border-bottom: 1.5px solid var(--border);
+  }
+  .header-left { display: flex; align-items: center; gap: 10px; }
+  .back-btn {
+    background: var(--primary-soft);
+    border: none;
+    color: var(--primary);
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .back-btn:active { transform: scale(0.9); }
+  .cctv-hdr-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .brand-title { font-size: 17px; font-weight: 900; color: var(--text); display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+  .cloud-badge {
+    font-size: 9.5px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    background: var(--success-soft);
+    color: var(--success);
+    font-weight: 800;
+  }
+  .cloud-badge.syncing { background: rgba(217, 119, 6, 0.15); color: #d97706; }
+  .cloud-badge.offline { background: var(--primary-soft); color: var(--danger); }
+  .brand-sub { font-size: 11px; color: var(--text-muted); font-weight: 600; }
+
+  .header-right { display: flex; align-items: center; gap: 7px; }
+  .icon-btn {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .spinning { animation: spinIcon 0.8s linear infinite; }
+
+  .container {
+    width: 100%;
+    max-width: var(--container-max);
+    margin: 0 auto;
+    padding: 14px;
+  }
+  .pane { display: none; animation: fadeInOnly 0.22s ease; }
+  .pane.active { display: block; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 15px;
+    margin-bottom: 13px;
+    box-shadow: var(--shadow);
+  }
+  .card-top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .section-heading { font-size: 14.5px; font-weight: 900; color: var(--primary); letter-spacing: 0.2px; }
+  .est-pill-info {
+    font-size: 11px; font-weight: 800; background: var(--primary-soft);
+    color: var(--primary); padding: 4px 9px; border-radius: 8px;
+  }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+  .form-group { margin-bottom: 10px; position: relative; }
+  label { display: block; font-size: 11.5px; font-weight: 700; margin-bottom: 4px; color: var(--text-muted); }
+
+  input, select {
+    width: 100%; padding: 10.5px 12px; border-radius: 11px;
+    border: 1.5px solid var(--border); background: var(--bg);
+    color: var(--text); font-size: 13.5px; font-weight: 600; outline: none;
+  }
+  input:focus, select:focus { border-color: var(--primary); }
+
+  .sug-dropdown {
+    position: absolute; top: 100%; left: 0; right: 0;
+    background: var(--surface); border: 1.5px solid var(--primary);
+    border-radius: 12px; max-height: 180px; overflow-y: auto;
+    z-index: 400; box-shadow: 0 10px 25px rgba(0,0,0,0.18);
+    display: none; margin-top: 4px;
+  }
+  .sug-item {
+    padding: 10px 12px; font-size: 13px; font-weight: 700;
+    border-bottom: 1px solid var(--border); display: flex;
+    justify-content: space-between; align-items: center; cursor: pointer;
+  }
+  .sug-item:last-child { border-bottom: none; }
+  .sug-item:active { background: var(--primary-soft); }
+
+  .add-row-grid { display: grid; grid-template-columns: 1.2fr 0.8fr 0.9fr; gap: 8px; margin-top: 8px; }
+  .btn-add-item {
+    background: var(--primary); color: #ffffff; border: none;
+    border-radius: 11px; font-size: 13px; font-weight: 900;
+    cursor: pointer; height: 41px;
+  }
+  .btn-add-item:active { transform: scale(0.95); }
+
+  .items-table-head {
+    display: grid; grid-template-columns: 2fr 0.8fr 0.9fr 28px;
+    gap: 6px; padding: 9px 6px; margin-top: 12px;
+    border-bottom: 1.5px solid var(--border);
+    font-size: 11.5px; font-weight: 800; color: var(--text-muted);
+  }
+  .item-line {
+    display: grid; grid-template-columns: 2fr 0.8fr 0.9fr 28px;
+    gap: 6px; align-items: center; padding: 9px 6px;
+    border-bottom: 1px solid var(--border); font-size: 12.5px; font-weight: 700;
+  }
+  .item-line:last-child { border-bottom: none; }
+  .del-line-btn {
+    width: 24px; height: 24px; border-radius: 6px; border: none;
+    background: var(--primary-soft); color: var(--danger);
+    font-weight: 900; font-size: 11px; cursor: pointer;
+  }
+
+  .summary-rows { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+  .sum-line { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; color: var(--text-muted); margin-bottom: 6px; }
+  .grand-line {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-top: 10px; margin-top: 6px; border-top: 1.5px solid var(--border);
+    font-size: 16px; font-weight: 900;
+  }
+  .grand-amt { font-size: 20px; color: var(--primary); }
+
+  .btn-main {
+    width: 100%; padding: 13.5px; border: none; border-radius: 13px;
+    background: linear-gradient(135deg, #b91c1c, #dc2626);
+    color: #ffffff; font-size: 14px; font-weight: 900;
+    letter-spacing: 0.3px; cursor: pointer;
+    box-shadow: 0 6px 18px rgba(220, 38, 38, 0.28);
+  }
+  .btn-main:active { transform: scale(0.97); }
+
+  .est-saved-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-top: 3.5px solid var(--primary); border-radius: 18px;
+    padding: 15px; margin-bottom: 12px; box-shadow: var(--shadow);
+  }
+  .est-card-head {
+    text-align: center; font-size: 14px; font-weight: 900;
+    color: var(--primary); padding-bottom: 10px; margin-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .est-info-txt { font-size: 13px; font-weight: 600; color: var(--text); line-height: 1.65; }
+  .est-card-actions { display: grid; grid-template-columns: 1.1fr 1fr 0.8fr; gap: 8px; margin-top: 12px; }
+  .btn-view-bill {
+    background: var(--primary); color: #ffffff; border: none;
+    border-radius: 11px; padding: 10.5px 6px; font-size: 12px; font-weight: 900; cursor: pointer;
+  }
+  .btn-pdf-bill {
+    background: var(--primary-soft); color: var(--primary); border: 1px solid rgba(220,38,38,0.25);
+    border-radius: 11px; padding: 10.5px 6px; font-size: 12px; font-weight: 900; cursor: pointer;
+  }
+  .btn-del-bill {
+    background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 11px; padding: 10.5px 6px; font-size: 12px; font-weight: 800; cursor: pointer;
+  }
+
+  .vault-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-left: 4.5px solid var(--primary); border-radius: 16px;
+    padding: 14px; margin-bottom: 10px; box-shadow: var(--shadow);
+  }
+  .cred-box {
+    background: var(--surface-2); border-radius: 12px; padding: 10px 12px;
+    margin-top: 9px; display: flex; justify-content: space-between;
+    align-items: center; gap: 8px;
+  }
+  .pass-val { font-family: monospace; font-size: 14px; font-weight: 900; color: var(--primary); }
+  .mini-pill-btn {
+    padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text); font-size: 11px; font-weight: 800; cursor: pointer;
+  }
+
+  .fab-btn {
+    position: fixed !important; bottom: 78px !important; right: 18px !important; top: auto !important;
+    height: 52px; padding: 0 18px; border-radius: 26px;
+    background: linear-gradient(135deg, #b91c1c, #dc2626);
+    color: #ffffff; border: none; box-shadow: 0 8px 22px rgba(220, 38, 38, 0.4);
+    display: none; align-items: center; gap: 7px; font-size: 13.5px;
+    font-weight: 900; cursor: pointer; z-index: 95;
+  }
+  .fab-btn:active { transform: scale(0.93); }
+
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; height: 64px;
+    background: var(--surface); border-top: 1.5px solid var(--border);
+    display: flex; justify-content: space-around; align-items: center; z-index: 100;
+  }
+  .nav-item {
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    color: var(--text-muted); font-size: 10.5px; font-weight: 800;
+    background: none; border: none; cursor: pointer; width: 33.3%;
+  }
+  .nav-item.active { color: var(--primary); }
+
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(9, 9, 11, 0.68);
+    backdrop-filter: blur(4px); z-index: 950; display: none;
+    align-items: center; justify-content: center; padding: 16px;
+  }
+  .bill-preview-card {
+    background: var(--surface); border-top: 5px solid var(--primary);
+    border-radius: 22px; padding: 18px; width: 100%; max-width: 400px;
+    max-height: 88vh; overflow-y: auto; box-shadow: 0 20px 45px rgba(0,0,0,0.35);
+    animation: fadeInOnly 0.2s ease;
+  }
+
+  .sheet-backdrop {
+    position: fixed; inset: 0; background: rgba(9, 9, 11, 0.62);
+    backdrop-filter: blur(4px); z-index: 960; display: none;
+    align-items: flex-end; justify-content: center;
+  }
+  .sheet-card {
+    background: var(--surface); border-top: 3.5px solid var(--primary);
+    border-radius: 24px 24px 0 0; padding: 20px 18px 26px 18px;
+    width: 100%; max-width: 480px; animation: sheetUp 0.25s ease;
+  }
+
+  #confirm-modal {
+    position: fixed; inset: 0; background: rgba(9, 9, 11, 0.65);
+    backdrop-filter: blur(4px); z-index: 9800; display: none;
+    align-items: center; justify-content: center; padding: 24px;
+  }
+  .modal-box {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 22px; padding: 22px; width: 100%; max-width: 320px; text-align: center;
+  }
+
+  #toast {
+    position: fixed; top: 70px; left: 50%; transform: translateX(-50%) translateY(-14px);
+    background: #0f172a; color: #ffffff; padding: 9px 18px; border-radius: 24px;
+    font-size: 12.5px; font-weight: 700; opacity: 0; pointer-events: none;
+    transition: 0.25s ease; z-index: 9950; white-space: nowrap;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<div id="confirm-modal">
+  <div class="modal-box">
+    <h4 style="font-size:17px; font-weight:900;" id="m-title">Confirm</h4>
+    <p style="font-size:13px; color:var(--text-muted); margin-top:6px;" id="m-msg">Are you sure?</p>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:18px;">
+      <button onclick="closeConfirm()" style="padding:11px; border-radius:11px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); font-weight:800;">Cancel</button>
+      <button id="m-confirm-btn" style="padding:11px; border-radius:11px; border:none; background:var(--primary); color:#fff; font-weight:800;">Delete</button>
+    </div>
+  </div>
+</div>
+
+<header>
+  <div class="header-left">
+    <button class="back-btn" onclick="handleBack()">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="15 18 9 12 15 6"></polyline></svg>
+    </button>
+    <div class="cctv-hdr-icon">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M16.75 12h3.632a1 1 0 0 1 .894 1.447l-2.034 4.069a1 1 0 0 1-1.708.134l-2.124-2.97"/>
+        <path d="M17.106 9.053a1 1 0 0 1 .447 1.341l-3.106 6.211a1 1 0 0 1-1.342.447L3.61 12.3a2.92 2.92 0 0 1-1.3-3.91L3.69 5.6a2.92 2.92 0 0 1 3.92-1.3z"/>
+        <path d="M2 19h3.76a2 2 0 0 0 1.8-1.1L9 15"/>
+        <path d="M2 21v-4"/>
+        <path d="M7 9h.01"/>
+      </svg>
+    </div>
+    <div>
+      <div class="brand-title">
+        <span>Mobile Mart</span>
+        <span class="cloud-badge" id="cloud-pill">SYNCED</span>
+      </div>
+      <div class="brand-sub">CCTV Service & Management</div>
+    </div>
+  </div>
+
+  <div class="header-right">
+    <button class="icon-btn" onclick="pullFromCloud(true)" title="Sync Now">
+      <svg id="sync-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+        <polyline points="23 4 23 10 17 10"></polyline>
+        <polyline points="1 20 1 14 7 14"></polyline>
+        <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+      </svg>
+    </button>
+    <button class="icon-btn" onclick="toggleTheme()" title="Theme">
+      <svg id="theme-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<div class="container">
+  <div id="pane-new" class="pane active">
+    <div class="card">
+      <div class="card-top-bar">
+        <span class="section-heading">Customer Details</span>
+        <span class="est-pill-info" id="card-est-meta">#EST-1001 • 2026-11-29</span>
+      </div>
+      <div class="form-group">
+        <input type="text" id="cust-name" placeholder="Customer Name (e.g. Hasem Miah)">
+      </div>
+      <div class="grid-2">
+        <input type="text" id="cust-addr" placeholder="Address (e.g. Sonamura)">
+        <input type="tel" id="cust-phone" placeholder="Contact No">
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-heading" style="text-align:center; margin-bottom:12px;">Add Estimate Items</div>
+      <div class="form-group" style="margin-bottom:0;">
+        <input type="text" id="item-search" placeholder="Type 1-2 letters (e.g. 8ch, Camera, BNC...)" autocomplete="off" oninput="showItemSuggestions(this.value)">
+        <div class="sug-dropdown" id="sug-box"></div>
+      </div>
+
+      <div class="add-row-grid">
+        <input type="number" id="item-rate" placeholder="Rate (₹)">
+        <input type="number" id="item-qty" value="1" min="1" placeholder="Qty">
+        <button class="btn-add-item" onclick="addEstimateLine()">+ ADD</button>
+      </div>
+
+      <div class="items-table-head">
+        <span>Item Description</span>
+        <span style="text-align:right;">Rate</span>
+        <span style="text-align:right;">Total</span>
+        <span></span>
+      </div>
+
+      <div id="draft-items-box">
+        <div style="text-align:center; padding:18px 8px; font-size:12.5px; color:var(--text-muted); font-weight:600;">No items added yet</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-heading" style="text-align:center; margin-bottom:12px;">Bill Summary</div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Discount (%)</label>
+          <input type="number" id="bill-disc" value="0" min="0" max="100" oninput="recalcDraftBill()">
+        </div>
+        <div class="form-group">
+          <label>GST / Tax (%)</label>
+          <input type="number" id="bill-gst" value="0" min="0" max="50" oninput="recalcDraftBill()">
+        </div>
+      </div>
+
+      <div class="summary-rows">
+        <div class="sum-line"><span>Sub Total:</span><span id="sum-sub">₹ 0.00</span></div>
+        <div class="sum-line" style="color:var(--success);"><span>Discount:</span><span id="sum-disc">- ₹ 0.00</span></div>
+        <div class="sum-line"><span>GST / Tax:</span><span id="sum-gst">+ ₹ 0.00</span></div>
+        <div class="grand-line">
+          <span>Grand Total:</span>
+          <span class="grand-amt" id="sum-grand">₹ 0.00</span>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn-main" onclick="saveAndGenerateEstimate()">SAVE & GENERATE ESTIMATE</button>
+  </div>
+
+  <div id="pane-list" class="pane">
+    <button class="btn-main" style="margin-bottom:12px;" onclick="switchBottomTab('new')">+ NEW ESTIMATE BILL</button>
+    <div style="margin-bottom:12px;">
+      <input type="text" id="search-bills" placeholder="Search Customer by name or bill no..." oninput="renderSavedBills()">
+    </div>
+    <div id="saved-bills-box"></div>
+  </div>
+
+  <div id="pane-vault" class="pane">
+    <div style="margin-bottom:12px;">
+      <input type="text" id="search-vault" placeholder="Search client name, phone or note..." oninput="renderVault()">
+    </div>
+    <div id="vault-list-box"></div>
+  </div>
+</div>
+
+<button class="fab-btn" id="fab-pass-add" onclick="openPassSheet()">
+  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+  <span>Save Password</span>
+</button>
+
+<div class="modal-backdrop" id="bill-modal" onclick="if(event.target===this) closeBillModal()">
+  <div class="bill-preview-card" id="bill-modal-content"></div>
+</div>
+
+<div class="sheet-backdrop" id="pass-sheet" onclick="if(event.target===this) closePassSheet()">
+  <div class="sheet-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--border);">
+      <span style="font-size:16px; font-weight:900; color:var(--primary);" id="sheet-title">+ Save CCTV Password</span>
+      <button onclick="closePassSheet()" style="width:32px; height:32px; border-radius:10px; border:none; background:var(--surface-2); color:var(--text); font-weight:900;">✕</button>
+    </div>
+
+    <input type="hidden" id="cp-edit-id">
+    <div class="form-group">
+      <label>Client / Site Name *</label>
+      <input type="text" id="cp-client" placeholder="e.g. Boxanagar House / Sonamura Shop">
+    </div>
+    <div class="form-group">
+      <label>Client Phone</label>
+      <input type="tel" id="cp-phone" placeholder="Mobile number">
+    </div>
+    <div class="grid-2">
+      <div class="form-group">
+        <label>Username *</label>
+        <input type="text" id="cp-user" value="admin">
+      </div>
+      <div class="form-group">
+        <label>Password / Pattern *</label>
+        <input type="text" id="cp-pass" placeholder="Enter password">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Serial No / Cloud ID / Note</label>
+      <input type="text" id="cp-note" placeholder="Optional serial or verification code">
+    </div>
+    <button class="btn-main" onclick="savePasswordItem()">SAVE & SYNC PASSWORD</button>
+  </div>
+</div>
+
+<nav class="bottom-nav">
+  <button class="nav-item active" id="nav-new" onclick="switchBottomTab('new')">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
+    <span>NEW BILL</span>
+  </button>
+  <button class="nav-item" id="nav-list" onclick="switchBottomTab('list')">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+    <span>ESTIMATE LIST</span>
+  </button>
+  <button class="nav-item" id="nav-vault" onclick="switchBottomTab('vault')">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+    <span>PASSWORDS</span>
+  </button>
+</nav>
+
+<div id="toast"></div>
+
+<script>
+  const ADMIN_PHONES = ["6909998882", "8798705561"];
+  const authSession = JSON.parse(localStorage.getItem('mm_auth_user_v2') || 'null');
+  if (!authSession || !authSession.phone) {
+    window.location.replace('index.html');
+  }
+
+  document.documentElement.style.setProperty('--ui-scale', localStorage.getItem('mm_font_scale_v2') || '1');
+  document.documentElement.style.setProperty('--container-max', localStorage.getItem('mm_screen_width_v2') || '720px');
+
+  document.addEventListener('contextmenu', e => {
+    if (!['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) e.preventDefault();
+  });
+
+  const CCTV_SUGGESTIONS = [
+    '2MP HD Bullet Camera (Night Vision)',
+    '2MP HD Dome Camera (Indoor)',
+    '2MP ColorVu Audio Camera',
+    '4CH HD DVR (1080p Lite)',
+    '8CH HD DVR (1080p)',
+    '16CH HD DVR',
+    '4CH IP NVR + 4 Port PoE Switch',
+    '8CH IP NVR + 8 Port PoE Switch',
+    '2MP IP Dome / Bullet Camera',
+    '500GB Surveillance Hard Disk',
+    '1TB Surveillance Hard Disk (WD/Seagate)',
+    '2TB Surveillance Hard Disk',
+    '3+1 CCTV Coaxial Cable (Per Meter)',
+    'CAT6 Pure Copper Cable (Per Meter)',
+    '4CH / 8CH 12V SMPS Power Supply',
+    'BNC & DC Connector Set (Per Camera)',
+    '4x4 Weatherproof PVC Camera Box',
+    'CCTV Camera Installation & Setup Charge'
+  ];
+
+  let savedEstimates = JSON.parse(localStorage.getItem('mm_cctv_estimates_v2')) || [];
+  let cctvPasswords = JSON.parse(localStorage.getItem('mm_cctv_pass_v2')) || [];
+  let lastCloudTs = Number(localStorage.getItem('mm_cloud_ts_v2')) || 0;
+
+  let draftItems = [];
+  let revealedIds = new Set();
+
+  let modalCb = null;
+  function openConfirm(title, msg, cb) {
+    document.getElementById('m-title').innerText = title;
+    document.getElementById('m-msg').innerText = msg;
+    modalCb = cb;
+    document.getElementById('confirm-modal').style.display = 'flex';
+  }
+  function closeConfirm() { document.getElementById('confirm-modal').style.display = 'none'; modalCb = null; }
+  document.getElementById('m-confirm-btn').onclick = () => { if (modalCb) modalCb(); closeConfirm(); };
+
+  window.onload = function() {
+    const savedTheme = localStorage.getItem('mm_theme_v2') || 'light';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    updateThemeIcon(savedTheme);
+    updateNextEstMeta();
+    renderSavedBills();
+    renderVault();
+    if (window.startFirebaseListener) window.startFirebaseListener();
+  };
+
+  function handleBack() {
+    if (document.getElementById('bill-modal').style.display === 'flex') { closeBillModal(); return; }
+    if (document.getElementById('pass-sheet').style.display === 'flex') { closePassSheet(); return; }
+    document.body.classList.add('page-leaving');
+    setTimeout(() => { window.location.replace('home.html'); }, 150);
+  }
+
+  function getNextEstNumber() {
+    if (savedEstimates.length === 0) return 'EST-1001';
+    let maxNum = 1000;
+    savedEstimates.forEach(e => {
+      const m = String(e.estNo || '').match(/(\d+)/);
+      if (m && Number(m[1]) > maxNum) maxNum = Number(m[1]);
+    });
+    return 'EST-' + (maxNum + 1);
+  }
+
+  function updateNextEstMeta() {
+    const todayStr = new Date().toISOString().slice(0, 10);
+    document.getElementById('card-est-meta').innerText = `#${getNextEstNumber()} • ${todayStr}`;
+  }
+
+  function switchBottomTab(tab) {
+    ['new', 'list', 'vault'].forEach(t => {
+      document.getElementById('pane-' + t).classList.toggle('active', t === tab);
+      document.getElementById('nav-' + t).classList.toggle('active', t === tab);
+    });
+    document.getElementById('fab-pass-add').style.display = (tab === 'vault') ? 'flex' : 'none';
+    if (tab === 'list') renderSavedBills();
+    if (tab === 'vault') renderVault();
+    window.scrollTo(0, 0);
+  }
+
+  function setSyncPill(state, txt) {
+    const p = document.getElementById('cloud-pill');
+    const ic = document.getElementById('sync-icon');
+    p.className = 'cloud-badge ' + (state === 'syncing' ? 'syncing' : (state === 'offline' ? 'offline' : ''));
+    p.innerText = txt;
+    if (state === 'syncing') ic.classList.add('spinning');
+    else ic.classList.remove('spinning');
+  }
+
+  document.addEventListener('click', e => {
+    const box = document.getElementById('sug-box');
+    if (box && !box.parentElement.contains(e.target)) box.style.display = 'none';
+  });
+
+  function showItemSuggestions(q) {
+    const box = document.getElementById('sug-box');
+    const txt = q.trim().toLowerCase();
+    if (txt.length < 1) { box.style.display = 'none'; return; }
+    const matches = CCTV_SUGGESTIONS.filter(name => name.toLowerCase().includes(txt));
+    if (matches.length === 0) { box.style.display = 'none'; return; }
+    box.innerHTML = matches.map(name => `<div class="sug-item" onclick="pickSuggestion('${name.replace(/'/g, "\\'")}')"><span>${name}</span></div>`).join('');
+    box.style.display = 'block';
+  }
+
+  function pickSuggestion(name) {
+    document.getElementById('item-search').value = name;
+    document.getElementById('sug-box').style.display = 'none';
+    document.getElementById('item-rate').focus();
+  }
+
+  function addEstimateLine() {
+    const desc = document.getElementById('item-search').value.trim();
+    const rate = Number(document.getElementById('item-rate').value);
+    const qty = Number(document.getElementById('item-qty').value) || 1;
+    if (!desc) { showToast('Enter item description'); return; }
+    if (isNaN(rate) || rate <= 0) { showToast('Enter valid rate'); return; }
+    draftItems.push({ id: Date.now() + Math.random(), desc, rate, qty, total: rate * qty });
+    document.getElementById('item-search').value = '';
+    document.getElementById('item-rate').value = '';
+    document.getElementById('item-qty').value = '1';
+    renderDraftItems();
+    recalcDraftBill();
+  }
+
+  function removeDraftLine(id) {
+    draftItems = draftItems.filter(x => x.id !== id);
+    renderDraftItems();
+    recalcDraftBill();
+  }
+
+  function renderDraftItems() {
+    const box = document.getElementById('draft-items-box');
+    if (draftItems.length === 0) {
+      box.innerHTML = '<div style="text-align:center; padding:18px 8px; font-size:12.5px; color:var(--text-muted); font-weight:600;">No items added yet</div>';
+      return;
+    }
+    box.innerHTML = draftItems.map(it => `
+      <div class="item-line">
+        <div><div>${it.desc}</div><div style="font-size:11px; color:var(--text-muted);">Qty: ${it.qty}</div></div>
+        <div style="text-align:right;">₹${it.rate}</div>
+        <div style="text-align:right; color:var(--primary);">₹${it.total}</div>
+        <button class="del-line-btn" onclick="removeDraftLine(${it.id})">✕</button>
+      </div>`).join('');
+  }
+
+  function recalcDraftBill() {
+    const sub = draftItems.reduce((acc, cur) => acc + Number(cur.total), 0);
+    const discPct = Number(document.getElementById('bill-disc').value) || 0;
+    const gstPct = Number(document.getElementById('bill-gst').value) || 0;
+    const discAmt = (sub * discPct) / 100;
+    const afterDisc = Math.max(0, sub - discAmt);
+    const gstAmt = (afterDisc * gstPct) / 100;
+    const grand = afterDisc + gstAmt;
+
+    document.getElementById('sum-sub').innerText = '₹ ' + sub.toFixed(2);
+    document.getElementById('sum-disc').innerText = '- ₹ ' + discAmt.toFixed(2);
+    document.getElementById('sum-gst').innerText = '+ ₹ ' + gstAmt.toFixed(2);
+    document.getElementById('sum-grand').innerText = '₹ ' + grand.toFixed(2);
+    return { sub, discPct, discAmt, gstPct, gstAmt, grand };
+  }
+
+  function saveAndGenerateEstimate() {
+    if (draftItems.length === 0) { showToast('Add at least 1 item first!'); return; }
+    const custName = document.getElementById('cust-name').value.trim() || 'Walk-in Customer';
+    const custAddr = document.getElementById('cust-addr').value.trim() || 'N/A';
+    const custPhone = document.getElementById('cust-phone').value.trim() || 'N/A';
+    const calc = recalcDraftBill();
+    const estNo = getNextEstNumber();
+    const nowStr = new Date().toISOString().slice(0, 19).replace('T', ' ');
+
+    const newBill = { id: Date.now(), estNo, date: nowStr, custName, custAddr, custPhone, items: [...draftItems], ...calc };
+    savedEstimates.unshift(newBill);
+    localStorage.setItem('mm_cctv_estimates_v2', JSON.stringify(savedEstimates));
+
+    draftItems = [];
+    document.getElementById('cust-name').value = '';
+    document.getElementById('cust-addr').value = '';
+    document.getElementById('cust-phone').value = '';
+    document.getElementById('bill-disc').value = '0';
+    document.getElementById('bill-gst').value = '0';
+    renderDraftItems();
+    recalcDraftBill();
+    updateNextEstMeta();
+
+    if (window.pushToCloud) window.pushToCloud();
+    showToast(`Estimate #${estNo} Saved!`);
+    viewBillModal(newBill.id);
+  }
+
+  // --- 1-CLICK CCTV ESTIMATE PDF DOWNLOAD & SHARE ---
+  function downloadEstimatePdf(id, shareMode = false) {
+    const b = savedEstimates.find(x => x.id === id);
+    if (!b) return;
+    if (!window.jspdf || !window.jspdf.jsPDF) { showToast('PDF Engine loading...'); return; }
+
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+    doc.setFillColor(220, 38, 38);
+    doc.rect(0, 0, 210, 38, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(19);
+    doc.text('MOBILE MART', 14, 16);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9.5);
+    doc.text('Office Road, Sonamura, Tripura  |  +91 6909998882', 14, 24);
+
+    doc.setFillColor(255, 255, 255);
+    doc.roundedRect(142, 11, 54, 13, 3, 3, 'F');
+    doc.setTextColor(220, 38, 38);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9);
+    doc.text('CCTV ESTIMATE', 169, 19, { align: 'center' });
+
+    let y = 46;
+    doc.setFillColor(248, 250, 252);
+    doc.roundedRect(14, y, 182, 22, 3, 3, 'F');
+    doc.setTextColor(15, 23, 42);
+    doc.setFontSize(10.5);
+    doc.text(`Estimate No: #${b.estNo}`, 19, y + 7.5);
+    doc.text(`Date: ${b.date}`, 191, y + 7.5, { align: 'right' });
+    doc.setFont('helvetica', 'normal');
+    doc.text(`Customer: ${b.custName} (${b.custAddr})`, 19, y + 15.5);
+    doc.text(`Phone: ${b.custPhone}`, 191, y + 15.5, { align: 'right' });
+
+    y += 28;
+    doc.setFillColor(15, 23, 42);
+    doc.rect(14, y, 182, 8.5, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9.5);
+    doc.text('#', 18, y + 6);
+    doc.text('Item Description', 27, y + 6);
+    doc.text('Qty', 135, y + 6);
+    doc.text('Rate', 160, y + 6);
+    doc.text('Total', 192, y + 6, { align: 'right' });
+    y += 14;
+
+    doc.setTextColor(15, 23, 42);
+    b.items.forEach((it, idx) => {
+      if (y > 255) { doc.addPage(); y = 20; }
+      doc.setFont('helvetica', 'normal');
+      doc.text(String(idx + 1), 18, y);
+      doc.setFont('helvetica', 'bold');
+      doc.text(String(it.desc).substring(0, 48), 27, y);
+      doc.setFont('helvetica', 'normal');
+      doc.text(String(it.qty), 135, y);
+      doc.text(`Rs.${it.rate}`, 160, y);
+      doc.setFont('helvetica', 'bold');
+      doc.text(`Rs.${it.total}`, 192, y, { align: 'right' });
+      doc.setDrawColor(226, 232, 240);
+      doc.line(14, y + 3, 196, y + 3);
+      y += 8.5;
+    });
+
+    y += 5;
+    doc.setFillColor(241, 245, 249);
+    doc.roundedRect(112, y, 84, 28, 3, 3, 'F');
+    doc.setFontSize(10);
+    doc.text(`Sub Total: Rs. ${Number(b.sub).toFixed(2)}`, 191, y + 7, { align: 'right' });
+    doc.text(`Discount (${b.discPct}%): -Rs. ${Number(b.discAmt).toFixed(2)}`, 191, y + 14, { align: 'right' });
+    doc.setTextColor(220, 38, 38);
+    doc.setFontSize(12);
+    doc.text(`Grand Total: Rs. ${Number(b.grand).toFixed(2)}`, 191, y + 23, { align: 'right' });
+
+    const fname = `MobileMart_CCTV_${b.estNo}_${b.custName.replace(/\s+/g, '_')}.pdf`;
+    let ph = String(b.custPhone || '').replace(/\D/g, '');
+    if (ph.length === 10) ph = '91' + ph;
+
+    const b64 = doc.output('datauristring').split(',')[1];
+    const shareParam = shareMode ? ';share=true' : '';
+    const phoneParam = (shareMode && ph.length >= 11) ? `;phone=${ph}` : '';
+    const a = document.createElement('a');
+    a.href = `data:application/pdf;name=${fname}${shareParam}${phoneParam};base64,${b64}`;
+    a.download = fname;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    showToast(shareMode ? 'Opening Share...' : 'Estimate PDF Downloaded!');
+  }
+
+  function renderSavedBills() {
+    const q = (document.getElementById('search-bills').value || '').trim().toLowerCase();
+    const list = savedEstimates.filter(b =>
+      b.custName.toLowerCase().includes(q) || b.estNo.toLowerCase().includes(q) || (b.custAddr && b.custAddr.toLowerCase().includes(q))
+    );
+
+    const box = document.getElementById('saved-bills-box');
+    if (list.length === 0) {
+      box.innerHTML = '<div class="card" style="text-align:center; color:var(--text-muted); font-size:13px; padding:26px 14px;">No saved estimate bills yet.</div>';
+      return;
+    }
+
+    box.innerHTML = list.map(b => `
+      <div class="est-saved-card">
+        <div class="est-card-head">Estimate Details (#${b.estNo})</div>
+        <div class="est-info-txt">
+          <div><strong>${b.custName}</strong></div>
+          <div>Address : ${b.custAddr || 'N/A'}</div>
+          <div>Contact No : ${b.custPhone || 'N/A'}</div>
+          <div>Date : ${b.date}</div>
+          <div>Total Amount : <strong style="color:var(--primary);">₹ ${Number(b.grand).toFixed(2)}</strong> (${b.items.length} items)</div>
+        </div>
+        <div class="est-card-actions">
+          <button class="btn-view-bill" onclick="viewBillModal(${b.id})">VIEW BILL</button>
+          <button class="btn-pdf-bill" onclick="downloadEstimatePdf(${b.id}, false)">PDF ↓</button>
+          <button class="btn-del-bill" onclick="deleteSavedBill(${b.id})">DELETE</button>
+        </div>
+      </div>`).join('');
+  }
+
+  function deleteSavedBill(id) {
+    openConfirm('Delete Estimate?', 'Remove this estimate bill from history?', () => {
+      savedEstimates = savedEstimates.filter(b => b.id !== id);
+      localStorage.setItem('mm_cctv_estimates_v2', JSON.stringify(savedEstimates));
+      updateNextEstMeta(); renderSavedBills();
+      if (window.pushToCloud) window.pushToCloud();
+      showToast('Estimate Deleted');
+    });
+  }
+
+  function viewBillModal(id) {
+    const b = savedEstimates.find(x => x.id === id);
+    if (!b) return;
+
+    const rowsHtml = b.items.map((it, idx) => `
+      <div style="display:grid; grid-template-columns:1.8fr 0.6fr 0.8fr 0.9fr; gap:4px; padding:7px 0; border-bottom:1px solid var(--border); font-size:12px; font-weight:700;">
+        <span>${idx + 1}. ${it.desc}</span>
+        <span style="text-align:center;">${it.qty}</span>
+        <span style="text-align:right;">₹${it.rate}</span>
+        <span style="text-align:right;">₹${it.total}</span>
+      </div>`).join('');
+
+    document.getElementById('bill-modal-content').innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1.5px solid var(--border); padding-bottom:10px; margin-bottom:10px;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <img src="logo.png" style="width:36px; height:36px; object-fit:contain; border-radius:8px; background:#fff; border:1px solid var(--border);" onerror="this.style.display='none';">
+          <div>
+            <div style="font-size:16px; font-weight:900; color:var(--primary);">MOBILE MART</div>
+            <div style="font-size:10.5px; color:var(--text-muted); font-weight:700;">Office Road, Sonamura • 6909998882</div>
+          </div>
+        </div>
+        <button onclick="closeBillModal()" style="width:30px; height:30px; border-radius:9px; border:none; background:var(--surface-2); color:var(--text); font-weight:900;">✕</button>
+      </div>
+
+      <div style="background:var(--surface-2); padding:10px; border-radius:12px; font-size:12px; line-height:1.55; margin-bottom:10px;">
+        <div style="display:flex; justify-content:space-between;"><strong>#${b.estNo}</strong><span style="color:var(--text-muted);">${b.date}</span></div>
+        <div>Client: <strong>${b.custName}</strong></div>
+        <div>Address: ${b.custAddr} &nbsp;|&nbsp; Ph: ${b.custPhone}</div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1.8fr 0.6fr 0.8fr 0.9fr; gap:4px; padding-bottom:6px; border-bottom:1.5px solid var(--border); font-size:11px; font-weight:800; color:var(--text-muted);">
+        <span>Item</span><span style="text-align:center;">Qty</span><span style="text-align:right;">Rate</span><span style="text-align:right;">Total</span>
+      </div>
+      ${rowsHtml}
+
+      <div style="margin-top:10px; font-size:12.5px; font-weight:700;">
+        <div style="display:flex; justify-content:space-between; color:var(--text-muted);"><span>Sub Total:</span><span>₹ ${Number(b.sub).toFixed(2)}</span></div>
+        ${b.discAmt > 0 ? `<div style="display:flex; justify-content:space-between; color:var(--success);"><span>Discount (${b.discPct}%):</span><span>- ₹ ${Number(b.discAmt).toFixed(2)}</span></div>` : ''}
+        ${b.gstAmt > 0 ? `<div style="display:flex; justify-content:space-between; color:var(--text-muted);"><span>GST (${b.gstPct}%):</span><span>+ ₹ ${Number(b.gstAmt).toFixed(2)}</span></div>` : ''}
+        <div style="display:flex; justify-content:space-between; font-size:17px; font-weight:900; color:var(--primary); margin-top:6px; padding-top:6px; border-top:1.5px solid var(--border);">
+          <span>Grand Total:</span><span>₹ ${Number(b.grand).toFixed(2)}</span>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:14px;">
+        <button onclick="downloadEstimatePdf(${b.id}, false)" style="background:var(--primary); color:#fff; border:none; border-radius:11px; padding:11px; font-size:12.5px; font-weight:900;">Download PDF</button>
+        <button onclick="downloadEstimatePdf(${b.id}, true)" style="background:#16a34a; color:#fff; border:none; border-radius:11px; padding:11px; font-size:12.5px; font-weight:900;">Share PDF</button>
+      </div>`;
+    document.getElementById('bill-modal').style.display = 'flex';
+  }
+
+  function closeBillModal() { document.getElementById('bill-modal').style.display = 'none'; }
+
+  function openPassSheet() {
+    document.getElementById('cp-edit-id').value = '';
+    document.getElementById('sheet-title').innerText = '+ Save CCTV Password';
+    ['cp-client', 'cp-phone', 'cp-pass', 'cp-note'].forEach(i => document.getElementById(i).value = '');
+    document.getElementById('cp-user').value = 'admin';
+    document.getElementById('pass-sheet').style.display = 'flex';
+  }
+  function closePassSheet() { document.getElementById('pass-sheet').style.display = 'none'; }
+
+  function savePasswordItem() {
+    const editId = document.getElementById('cp-edit-id').value;
+    const client = document.getElementById('cp-client').value.trim();
+    const phone = document.getElementById('cp-phone').value.trim();
+    const user = document.getElementById('cp-user').value.trim() || 'admin';
+    const pass = document.getElementById('cp-pass').value.trim();
+    const note = document.getElementById('cp-note').value.trim();
+    const todayDate = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    if (!client || !pass) { showToast('Enter Client Name & Password'); return; }
+
+    if (editId) {
+      const idx = cctvPasswords.findIndex(x => x.id == editId);
+      if (idx !== -1) cctvPasswords[idx] = { id: Number(editId), client, phone, user, pass, note, date: cctvPasswords[idx].date || todayDate };
+      showToast('Password Updated');
+    } else {
+      cctvPasswords.unshift({ id: Date.now(), client, phone, user, pass, note, date: todayDate });
+      showToast('Password Saved & Synced');
+    }
+
+    localStorage.setItem('mm_cctv_pass_v2', JSON.stringify(cctvPasswords));
+    closePassSheet(); renderVault();
+    if (window.pushToCloud) window.pushToCloud();
+  }
+
+  function editPasswordItem(id) {
+    const item = cctvPasswords.find(x => x.id === id);
+    if (!item) return;
+    document.getElementById('cp-edit-id').value = item.id;
+    document.getElementById('sheet-title').innerText = 'Edit CCTV Credentials';
+    document.getElementById('cp-client').value = item.client;
+    document.getElementById('cp-phone').value = item.phone || '';
+    document.getElementById('cp-user').value = item.user || 'admin';
+    document.getElementById('cp-pass').value = item.pass;
+    document.getElementById('cp-note').value = item.note || '';
+    document.getElementById('pass-sheet').style.display = 'flex';
+  }
+
+  function toggleReveal(id) {
+    if (revealedIds.has(id)) revealedIds.delete(id);
+    else revealedIds.add(id);
+    renderVault();
+  }
+
+  function copyPassword(pass) { navigator.clipboard.writeText(pass).then(() => showToast('Password Copied!')); }
+
+  function deletePasswordItem(id) {
+    openConfirm('Delete Password?', 'Remove this CCTV password from vault?', () => {
+      cctvPasswords = cctvPasswords.filter(x => x.id !== id);
+      localStorage.setItem('mm_cctv_pass_v2', JSON.stringify(cctvPasswords));
+      renderVault();
+      if (window.pushToCloud) window.pushToCloud();
+      showToast('Deleted');
+    });
+  }
+
+  function renderVault() {
+    const q = (document.getElementById('search-vault').value || '').trim().toLowerCase();
+    const list = cctvPasswords.filter(c => c.client.toLowerCase().includes(q) || (c.phone && c.phone.includes(q)) || (c.note && c.note.toLowerCase().includes(q)));
+    const box = document.getElementById('vault-list-box');
+    if (list.length === 0) {
+      box.innerHTML = '<div class="card" style="text-align:center; color:var(--text-muted); font-size:13px; padding:28px 16px;">No CCTV passwords saved yet.</div>';
+      return;
+    }
+    box.innerHTML = list.map(c => {
+      const isShown = revealedIds.has(c.id);
+      const masked = '•'.repeat(Math.max(6, (c.pass || '').length));
+      const metaLine = [c.date ? `Added: ${c.date}` : '', c.phone].filter(Boolean).join(' • ');
+      return `
+        <div class="vault-card">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+            <div onclick="editPasswordItem(${c.id})" style="flex:1; padding-right:8px;">
+              <div style="font-size:15px; font-weight:900;">${c.client}</div>
+              ${metaLine ? `<div style="font-size:11.5px; color:var(--text-muted); margin-top:2px; font-weight:600;">${metaLine}</div>` : ''}
+            </div>
+            <div style="display:flex; gap:6px;">
+              ${c.phone ? `<a href="tel:${c.phone}" class="mini-pill-btn" style="text-decoration:none;">Call</a>` : ''}
+              <button class="mini-pill-btn" style="color:var(--danger);" onclick="deletePasswordItem(${c.id})">✕</button>
+            </div>
+          </div>
+          <div class="cred-box">
+            <div>
+              <div style="font-size:12.5px; font-weight:700;">User: <span style="color:var(--text-muted);">${c.user}</span></div>
+              <div style="font-size:12.5px; font-weight:700; margin-top:3px;">Pass: <span class="pass-val">${isShown ? c.pass : masked}</span></div>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button class="mini-pill-btn" onclick="toggleReveal(${c.id})">${isShown ? 'Hide' : 'Show'}</button>
+              <button class="mini-pill-btn" onclick="copyPassword('${c.pass.replace(/'/g, "\\'")}')">Copy</button>
+            </div>
+          </div>
+          ${c.note ? `<div style="font-size:11.5px; color:var(--text-muted); margin-top:8px; font-weight:600;">Note / Serial: ${c.note}</div>` : ''}
+        </div>`;
+    }).join('');
+  }
+
+  function toggleTheme() {
+    const cur = document.documentElement.getAttribute('data-theme');
+    const next = cur === 'light' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', next);
+    localStorage.setItem('mm_theme_v2', next);
+    updateThemeIcon(next);
+  }
+  function updateThemeIcon(t) {
+    document.getElementById('theme-icon').innerHTML = t === 'dark'
+      ? '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line>'
+      : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.innerText = msg; t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2200);
+  }
+</script>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+  import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDu411vc2ysi5mz1PpLUp4Lw8KIrfPObXE",
+    authDomain: "mobilemart-ghs.firebaseapp.com",
+    projectId: "mobilemart-ghs",
+    storageBucket: "mobilemart-ghs.firebasestorage.app",
+    messagingSenderId: "960083939975",
+    appId: "1:960083939975:web:f2145eac9b880e21781e22"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  const storeDocRef = doc(db, "mobilemart", "storeData");
+  let unsubscribeFirebase = null;
+
+  function applyCloudSnapshot(data) {
+    if (!data) return;
+    if (Array.isArray(data.blockedPhones)) {
+      localStorage.setItem('mm_blocked_phones_v2', JSON.stringify(data.blockedPhones));
+      if (authSession && !ADMIN_PHONES.includes(authSession.phone) && data.blockedPhones.includes(authSession.phone)) {
+        localStorage.removeItem('mm_auth_user_v2');
+        window.location.replace('index.html');
+        return;
+      }
+    }
+    if (Array.isArray(data.staffUsers)) localStorage.setItem('mm_staff_users_v2', JSON.stringify(data.staffUsers));
+
+    if (Number(data.ts) > lastCloudTs) {
+      lastCloudTs = Number(data.ts);
+      localStorage.setItem('mm_cloud_ts_v2', lastCloudTs);
+      if (Array.isArray(data.savedEstimates)) { savedEstimates = data.savedEstimates; localStorage.setItem('mm_cctv_estimates_v2', JSON.stringify(savedEstimates)); }
+      if (Array.isArray(data.cctvPasswords)) { cctvPasswords = data.cctvPasswords; localStorage.setItem('mm_cctv_pass_v2', JSON.stringify(cctvPasswords)); }
+      if (Array.isArray(data.folderStock)) localStorage.setItem('mm_folder_stock_v2', JSON.stringify(data.folderStock));
+      if (Array.isArray(data.newOrders)) localStorage.setItem('mm_orders_v2', JSON.stringify(data.newOrders));
+      if (Array.isArray(data.creditParties)) localStorage.setItem('mm_credit_parties_v2', JSON.stringify(data.creditParties));
+      if (Array.isArray(data.repairJobs)) localStorage.setItem('mm_repairs_v2', JSON.stringify(data.repairJobs));
+      if (Array.isArray(data.dailyCash)) localStorage.setItem('mm_daily_cash_v2', JSON.stringify(data.dailyCash));
+      updateNextEstMeta(); renderSavedBills(); renderVault();
+      setSyncPill('ok', 'UPDATED');
+    } else {
+      setSyncPill('ok', 'SYNCED');
+    }
+  }
+
+  window.pushToCloud = async function() {
+    if (!navigator.onLine) { setSyncPill('offline', 'OFFLINE'); return; }
+    setSyncPill('syncing', 'SYNCING');
+    const ts = Date.now();
+    lastCloudTs = ts;
+    localStorage.setItem('mm_cloud_ts_v2', ts);
+
+    const rawCash = JSON.parse(localStorage.getItem('mm_daily_cash_v2')) || [];
+    const syncSafeCash = rawCash.map(({ photo, ...rest }) => ({ ...rest, hasPhoto: !!photo }));
+
+    const payload = {
+      ts,
+      folderStock: JSON.parse(localStorage.getItem('mm_folder_stock_v2')) || [],
+      newOrders: JSON.parse(localStorage.getItem('mm_orders_v2')) || [],
+      staffUsers: JSON.parse(localStorage.getItem('mm_staff_users_v2')) || [],
+      blockedPhones: JSON.parse(localStorage.getItem('mm_blocked_phones_v2')) || [],
+      creditParties: JSON.parse(localStorage.getItem('mm_credit_parties_v2')) || [],
+      cctvPasswords, savedEstimates,
+      repairJobs: JSON.parse(localStorage.getItem('mm_repairs_v2')) || [],
+      dailyCash: syncSafeCash
+    };
+
+    try { await setDoc(storeDocRef, payload, { merge: true }); setSyncPill('ok', 'SYNCED'); }
+    catch (e) { setSyncPill('offline', 'ERR'); }
+  };
+
+  window.pullFromCloud = async function(showMsg = false) {
+    if (!navigator.onLine) { setSyncPill('offline', 'OFFLINE'); return; }
+    if (showMsg) setSyncPill('syncing', 'CHECKING');
+    try {
+      const snap = await getDoc(storeDocRef);
+      if (snap.exists() && Number(snap.data().ts) > lastCloudTs) { applyCloudSnapshot(snap.data()); return; }
+      setSyncPill('ok', 'SYNCED');
+      if (showMsg) showToast('Already Up to Date');
+    } catch (e) { setSyncPill('offline', 'OFFLINE'); }
+  };
+
+  window.startFirebaseListener = function() {
+    if (unsubscribeFirebase) return;
+    unsubscribeFirebase = onSnapshot(storeDocRef, (snap) => {
+      if (snap.exists()) applyCloudSnapshot(snap.data());
+      else setSyncPill('ok', 'SYNCED');
+    });
+  };
+
+  if (localStorage.getItem('mm_auto_sync_v2') !== 'false') window.startFirebaseListener();
+</script>
+</body>
+</html>

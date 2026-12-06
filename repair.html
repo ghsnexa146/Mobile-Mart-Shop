@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Mobile Mart - Repair</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-2: #f1f5f9;
+    --primary: #dc2626;
+    --primary-dark: #991b1b;
+    --primary-soft: rgba(220, 38, 38, 0.10);
+    --text: #0f172a;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+    --success: #16a34a;
+    --success-soft: rgba(22, 163, 74, 0.12);
+    --warning: #d97706;
+    --warning-soft: rgba(217, 119, 6, 0.14);
+    --blue: #2563eb;
+    --blue-dark: #1d4ed8;
+    --blue-soft: rgba(37, 99, 235, 0.12);
+    --danger: #dc2626;
+    --shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+    --ui-scale: 1;
+    --container-max: 720px;
+  }
+
+  [data-theme="dark"] {
+    --bg: #09090b;
+    --surface: #18181b;
+    --surface-2: #27272a;
+    --primary: #ef4444;
+    --primary-dark: #b91c1c;
+    --primary-soft: rgba(239, 68, 68, 0.15);
+    --text: #fafafa;
+    --text-muted: #a1a1aa;
+    --border: #27272a;
+    --success: #22c55e;
+    --success-soft: rgba(34, 197, 94, 0.15);
+    --warning: #f59e0b;
+    --warning-soft: rgba(245, 158, 11, 0.16);
+    --blue: #3b82f6;
+    --blue-dark: #2563eb;
+    --blue-soft: rgba(59, 130, 246, 0.16);
+    --danger: #ef4444;
+    --shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  input, textarea, select {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  html {
+    font-size: calc(16px * var(--ui-scale));
+    min-height: 100vh;
+    background-color: var(--bg);
+    color: var(--text);
+    overflow-x: hidden;
+  }
+
+  body {
+    min-height: 100vh;
+    background-color: var(--bg);
+    color: var(--text);
+    transition: background-color 0.25s ease, color 0.25s ease, opacity 0.2s ease;
+    padding-bottom: 92px;
+    animation: pageFadeIn 0.22s ease both;
+  }
+
+  body.page-leaving { opacity: 0; }
+
+  @keyframes pageFadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes popIn {
+    from { opacity: 0; transform: translateY(12px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes sheetUp {
+    from { opacity: 0; transform: translateY(40px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes spinIcon { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+  header {
+    background: var(--surface);
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    border-bottom: 1.5px solid var(--border);
+  }
+  .header-left { display: flex; align-items: center; gap: 10px; }
+  .back-btn {
+    background: var(--primary-soft);
+    border: none;
+    color: var(--primary);
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .back-btn:active { transform: scale(0.9); }
+  .header-logo {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    padding: 3px;
+    object-fit: contain;
+    flex-shrink: 0;
+  }
+  .brand-title { font-size: 17px; font-weight: 900; color: var(--text); display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+  .cloud-badge {
+    font-size: 9.5px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    background: var(--success-soft);
+    color: var(--success);
+    font-weight: 800;
+  }
+  .cloud-badge.syncing { background: var(--warning-soft); color: var(--warning); }
+  .cloud-badge.offline { background: var(--primary-soft); color: var(--danger); }
+  .brand-sub { font-size: 11px; color: var(--text-muted); font-weight: 600; }
+
+  .icon-btn {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .spinning { animation: spinIcon 0.8s linear infinite; }
+
+  .container {
+    width: 100%;
+    max-width: var(--container-max);
+    margin: 0 auto;
+    padding: 14px;
+  }
+
+  .rep-banner {
+    background: linear-gradient(135deg, #991b1b, #dc2626 60%, #ef4444);
+    color: #ffffff;
+    border-radius: 20px;
+    padding: 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 10px 24px rgba(220, 38, 38, 0.24);
+  }
+  .rep-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    background: rgba(0, 0, 0, 0.18);
+    border-radius: 14px;
+    padding: 10px;
+    margin-top: 10px;
+  }
+  .rep-stat-lbl { font-size: 9.5px; font-weight: 800; opacity: 0.88; text-transform: uppercase; }
+  .rep-stat-val { font-size: 19px; font-weight: 900; margin-top: 2px; }
+
+  input, select, textarea {
+    width: 100%;
+    padding: 11px 13px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+    outline: none;
+  }
+  input:focus, select:focus { border-color: var(--primary); }
+
+  .status-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 4px;
+    margin: 12px 0;
+    gap: 4px;
+  }
+  .st-tab {
+    padding: 8px 4px;
+    text-align: center;
+    font-size: 11.5px;
+    font-weight: 900;
+    border-radius: 10px;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .st-tab.active {
+    background: var(--primary);
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(220, 38, 38, 0.25);
+  }
+
+  .job-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4.5px solid var(--warning);
+    border-radius: 18px;
+    padding: 14px;
+    margin-bottom: 11px;
+    box-shadow: var(--shadow);
+    animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .job-card.ready { border-left-color: var(--blue); }
+  .job-card.delivered { border-left-color: var(--success); opacity: 0.92; }
+
+  .job-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .job-id-tag {
+    font-size: 10.5px;
+    font-weight: 900;
+    color: var(--primary);
+    background: var(--primary-soft);
+    padding: 2px 7px;
+    border-radius: 6px;
+    display: inline-block;
+    margin-bottom: 4px;
+  }
+  .job-model { font-size: 16px; font-weight: 900; color: var(--text); }
+  .job-issue { font-size: 13px; font-weight: 700; color: var(--primary); margin-top: 3px; }
+  .job-meta { font-size: 12px; color: var(--text-muted); margin-top: 4px; font-weight: 600; }
+
+  .status-badge {
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 10.5px;
+    font-weight: 900;
+    white-space: nowrap;
+  }
+  .st-pending { background: var(--warning-soft); color: var(--warning); }
+  .st-ready { background: var(--blue-soft); color: var(--blue); }
+  .st-delivered { background: var(--success-soft); color: var(--success); }
+
+  .billing-strip {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--surface-2);
+    border-radius: 11px;
+    padding: 8px 11px;
+    margin-top: 10px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .job-actions {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 11px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+  .act-btn {
+    height: 38px;
+    padding: 0 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    text-decoration: none;
+    line-height: 1;
+  }
+  .act-btn:active { transform: scale(0.95); }
+  .act-btn.status-main { flex: 1; background: var(--primary); color: #ffffff; border-color: var(--primary); }
+  .act-btn.blue-btn { flex: 1; background: var(--blue); color: #ffffff; border-color: var(--blue); }
+  .act-btn.pdf-btn {
+    flex: 0 0 auto;
+    padding: 0 10px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    border-color: rgba(220, 38, 38, 0.25);
+    font-size: 11px;
+    font-weight: 900;
+  }
+  .act-btn.icon-sq { flex: 0 0 38px; width: 38px; padding: 0; }
+  .act-btn.wa { background: #16a34a; color: #ffffff; border-color: #16a34a; }
+  .act-btn.call-btn { background: var(--surface-2); color: var(--text); border-color: var(--border); }
+  .act-btn.del {
+    flex: 0 0 36px; width: 36px; padding: 0;
+    background: var(--primary-soft); color: var(--danger);
+    border-color: transparent; font-weight: 900;
+  }
+
+  .fab-btn {
+    position: fixed !important;
+    bottom: 20px !important;
+    right: 18px !important;
+    top: auto !important;
+    height: 54px;
+    padding: 0 20px;
+    border-radius: 27px;
+    background: linear-gradient(135deg, #b91c1c, #dc2626);
+    color: #ffffff;
+    border: none;
+    box-shadow: 0 8px 24px rgba(220, 38, 38, 0.42);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 900;
+    cursor: pointer;
+    z-index: 95;
+  }
+  .fab-btn:active { transform: scale(0.93); }
+
+  .sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(9, 9, 11, 0.62);
+    backdrop-filter: blur(4px);
+    z-index: 900;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .sheet-card {
+    background: var(--surface);
+    border-top: 3.5px solid var(--primary);
+    border-radius: 24px 24px 0 0;
+    padding: 20px 18px 26px 18px;
+    width: 100%;
+    max-width: 480px;
+    max-height: 92vh;
+    overflow-y: auto;
+    animation: sheetUp 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .form-group { margin-bottom: 11px; }
+  label { display: block; font-size: 11.5px; font-weight: 700; margin-bottom: 4px; color: var(--text-muted); }
+  .sheet-card input, .sheet-card select { background: var(--bg); }
+
+  .btn-main {
+    width: 100%;
+    padding: 13px;
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #b91c1c, #dc2626);
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 900;
+    cursor: pointer;
+    margin-top: 4px;
+  }
+
+  #confirm-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(9, 9, 11, 0.65);
+    backdrop-filter: blur(4px);
+    z-index: 9800;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .modal-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 22px;
+    width: 100%;
+    max-width: 320px;
+    text-align: center;
+  }
+
+  #toast {
+    position: fixed;
+    top: 70px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-14px);
+    background: #0f172a;
+    color: #ffffff;
+    padding: 9px 18px;
+    border-radius: 24px;
+    font-size: 12.5px;
+    font-weight: 700;
+    opacity: 0;
+    pointer-events: none;
+    transition: 0.25s ease;
+    z-index: 9950;
+    white-space: nowrap;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<div id="confirm-modal">
+  <div class="modal-box">
+    <h4 style="font-size:17px; font-weight:900;" id="m-title">Confirm</h4>
+    <p style="font-size:13px; color:var(--text-muted); margin-top:6px;" id="m-msg">Are you sure?</p>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:18px;">
+      <button onclick="closeConfirm()" style="padding:11px; border-radius:11px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); font-weight:800;">Cancel</button>
+      <button id="m-confirm-btn" style="padding:11px; border-radius:11px; border:none; background:var(--primary); color:#fff; font-weight:800;">Delete</button>
+    </div>
+  </div>
+</div>
+
+<header>
+  <div class="header-left">
+    <button class="back-btn" onclick="handleBack()">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="15 18 9 12 15 6"></polyline></svg>
+    </button>
+    <img src="logo.png" id="shop-logo-hidden" class="header-logo" alt="MM" onerror="this.style.display='none';">
+    <div>
+      <div class="brand-title">
+        <span>Repair</span>
+        <span class="cloud-badge" id="cloud-pill">SYNCED</span>
+      </div>
+      <div class="brand-sub">Mobile Mart • Servicing Hub</div>
+    </div>
+  </div>
+  <div style="display:flex; gap:7px;">
+    <button class="icon-btn" onclick="pullFromCloud(true)" title="Sync Now">
+      <svg id="sync-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+        <polyline points="23 4 23 10 17 10"></polyline>
+        <polyline points="1 20 1 14 7 14"></polyline>
+        <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+      </svg>
+    </button>
+    <button class="icon-btn" onclick="toggleTheme()" title="Theme">
+      <svg id="theme-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<div class="container">
+  <div class="rep-banner">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <div style="font-size:10px; font-weight:800; opacity:0.88;">SERVICE COUNTER</div>
+        <div style="font-size:19px; font-weight:900;">Mobile Repair Tracker</div>
+      </div>
+      <span style="background:rgba(255,255,255,0.2); padding:4px 10px; border-radius:20px; font-size:11px; font-weight:800;" id="stat-due-total">Due: ₹0</span>
+    </div>
+
+    <div class="rep-stats-grid">
+      <div onclick="setStatusFilter('Pending')">
+        <div class="rep-stat-lbl">Pending</div>
+        <div class="rep-stat-val" id="stat-pending">0</div>
+      </div>
+      <div onclick="setStatusFilter('Ready')">
+        <div class="rep-stat-lbl">Ready</div>
+        <div class="rep-stat-val" id="stat-ready">0</div>
+      </div>
+      <div onclick="setStatusFilter('Delivered')">
+        <div class="rep-stat-lbl">Delivered</div>
+        <div class="rep-stat-val" id="stat-delivered">0</div>
+      </div>
+    </div>
+  </div>
+
+  <input type="text" id="search-jobs" placeholder="Search customer, phone, model or job ID..." oninput="renderJobs()">
+
+  <div class="status-tabs">
+    <div class="st-tab active" id="tab-Pending" onclick="setStatusFilter('Pending')">Pending</div>
+    <div class="st-tab" id="tab-Ready" onclick="setStatusFilter('Ready')">Ready</div>
+    <div class="st-tab" id="tab-Delivered" onclick="setStatusFilter('Delivered')">Delivered</div>
+    <div class="st-tab" id="tab-All" onclick="setStatusFilter('All')">All Jobs</div>
+  </div>
+
+  <div id="jobs-list-box"></div>
+</div>
+
+<button class="fab-btn" onclick="openJobSheet()">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+  <span>New Repair</span>
+</button>
+
+<div class="sheet-backdrop" id="job-sheet" onclick="if(event.target===this) closeJobSheet()">
+  <div class="sheet-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--border);">
+      <span style="font-size:16px; font-weight:900; color:var(--primary);" id="sheet-title">+ New Repair Job</span>
+      <button onclick="closeJobSheet()" style="width:32px; height:32px; border-radius:10px; border:none; background:var(--surface-2); color:var(--text); font-weight:900;">✕</button>
+    </div>
+
+    <input type="hidden" id="job-edit-id">
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label>Customer Name *</label>
+        <input type="text" id="job-cust" placeholder="e.g. Rahim Mia">
+      </div>
+      <div class="form-group">
+        <label>Mobile Number</label>
+        <input type="tel" id="job-phone" placeholder="Phone number">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Phone Model Name *</label>
+      <input type="text" id="job-model" placeholder="e.g. Redmi Note 11 / Vivo Y21 / iPhone 13">
+    </div>
+
+    <div class="form-group">
+      <label>Fault / Work Description *</label>
+      <input type="text" id="job-issue" placeholder="e.g. Display Folder Change / Charging IC / FRP">
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label>Estimated Bill (₹)</label>
+        <input type="number" id="job-bill" placeholder="0">
+      </div>
+      <div class="form-group">
+        <label>Advance Paid (₹)</label>
+        <input type="number" id="job-adv" placeholder="0">
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label>Job Status</label>
+        <select id="job-status">
+          <option value="Pending">Pending</option>
+          <option value="Ready">Ready</option>
+          <option value="Delivered">Delivered</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Lock / Note (Optional)</label>
+        <input type="text" id="job-note" placeholder="PIN / Pattern / SIM">
+      </div>
+    </div>
+
+    <button class="btn-main" onclick="saveRepairJob()">SAVE & SYNC JOB</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  const ADMIN_PHONES = ["6909998882", "8798705561"];
+  const authSession = JSON.parse(localStorage.getItem('mm_auth_user_v2') || 'null');
+  if (!authSession || !authSession.phone) {
+    window.location.replace('index.html');
+  }
+
+  // Apply Saved UI Scale & Width
+  const savedScale = localStorage.getItem('mm_font_scale_v2') || '1';
+  const savedMaxW = localStorage.getItem('mm_screen_width_v2') || '720px';
+  document.documentElement.style.setProperty('--ui-scale', savedScale);
+  document.documentElement.style.setProperty('--container-max', savedMaxW);
+
+  document.addEventListener('contextmenu', e => {
+    if (!['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) e.preventDefault();
+  });
+
+  let repairJobs = JSON.parse(localStorage.getItem('mm_repairs_v2')) || [];
+  let lastCloudTs = Number(localStorage.getItem('mm_cloud_ts_v2')) || 0;
+  let currentFilter = 'Pending';
+
+  function handleBack() {
+    if (document.getElementById('job-sheet').style.display === 'flex') {
+      closeJobSheet();
+      return;
+    }
+    document.body.classList.add('page-leaving');
+    setTimeout(() => {
+      window.location.replace('home.html');
+    }, 150);
+  }
+
+  let modalCb = null;
+  function openConfirm(title, msg, cb) {
+    document.getElementById('m-title').innerText = title;
+    document.getElementById('m-msg').innerText = msg;
+    modalCb = cb;
+    document.getElementById('confirm-modal').style.display = 'flex';
+  }
+  function closeConfirm() {
+    document.getElementById('confirm-modal').style.display = 'none';
+    modalCb = null;
+  }
+  document.getElementById('m-confirm-btn').onclick = () => {
+    if (modalCb) modalCb();
+    closeConfirm();
+  };
+
+  window.onload = function() {
+    const savedTheme = localStorage.getItem('mm_theme_v2') || 'light';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    updateThemeIcon(savedTheme);
+
+    renderJobs();
+    if (window.startFirebaseListener) {
+      window.startFirebaseListener();
+    }
+  };
+
+  function getNextJobCode() {
+    if (repairJobs.length === 0) return 'JOB-1001';
+    let maxN = 1000;
+    repairJobs.forEach(j => {
+      const m = String(j.jobCode || '').match(/(\d+)/);
+      if (m && Number(m[1]) > maxN) maxN = Number(m[1]);
+    });
+    return 'JOB-' + (maxN + 1);
+  }
+
+  function setSyncPill(state, txt) {
+    const p = document.getElementById('cloud-pill');
+    const ic = document.getElementById('sync-icon');
+    p.className = 'cloud-badge ' + (state === 'syncing' ? 'syncing' : (state === 'offline' ? 'offline' : ''));
+    p.innerText = txt;
+    if (state === 'syncing') ic.classList.add('spinning');
+    else ic.classList.remove('spinning');
+  }
+
+  function saveAll() {
+    localStorage.setItem('mm_repairs_v2', JSON.stringify(repairJobs));
+    renderJobs();
+    if (window.pushToCloud) {
+      window.pushToCloud();
+    }
+  }
+
+  function setStatusFilter(st) {
+    currentFilter = st;
+    ['Pending', 'Ready', 'Delivered', 'All'].forEach(k => {
+      document.getElementById('tab-' + k).classList.toggle('active', k === st);
+    });
+    renderJobs();
+  }
+
+  function openJobSheet() {
+    document.getElementById('job-edit-id').value = '';
+    document.getElementById('sheet-title').innerText = '+ New Repair Job (' + getNextJobCode() + ')';
+    document.getElementById('job-cust').value = '';
+    document.getElementById('job-phone').value = '';
+    document.getElementById('job-model').value = '';
+    document.getElementById('job-issue').value = '';
+    document.getElementById('job-bill').value = '';
+    document.getElementById('job-adv').value = '';
+    document.getElementById('job-status').value = 'Pending';
+    document.getElementById('job-note').value = '';
+    document.getElementById('job-sheet').style.display = 'flex';
+  }
+  function closeJobSheet() {
+    document.getElementById('job-sheet').style.display = 'none';
+  }
+
+  function saveRepairJob() {
+    const editId = document.getElementById('job-edit-id').value;
+    const cust = document.getElementById('job-cust').value.trim();
+    const phone = document.getElementById('job-phone').value.trim();
+    const model = document.getElementById('job-model').value.trim();
+    const issue = document.getElementById('job-issue').value.trim();
+    const bill = Number(document.getElementById('job-bill').value) || 0;
+    const adv = Number(document.getElementById('job-adv').value) || 0;
+    const status = document.getElementById('job-status').value;
+    const note = document.getElementById('job-note').value.trim();
+    const dateStr = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+
+    if (!cust || !model || !issue) {
+      showToast('Enter Customer, Model & Fault');
+      return;
+    }
+
+    if (editId) {
+      const idx = repairJobs.findIndex(j => j.id == editId);
+      if (idx !== -1) {
+        repairJobs[idx] = { ...repairJobs[idx], cust, phone, model, issue, bill, adv, status, note };
+      }
+      showToast('Job Updated');
+      closeJobSheet();
+      saveAll();
+    } else {
+      const jobCode = getNextJobCode();
+      repairJobs.unshift({
+        id: Date.now(), jobCode, cust, phone, model, issue, bill, adv, status, note, date: dateStr
+      });
+      showToast('Repair Job Saved!');
+      closeJobSheet();
+      saveAll();
+    }
+  }
+
+  function editJob(id) {
+    const j = repairJobs.find(x => x.id === id);
+    if (!j) return;
+    document.getElementById('job-edit-id').value = j.id;
+    document.getElementById('sheet-title').innerText = 'Edit Job (' + j.jobCode + ')';
+    document.getElementById('job-cust').value = j.cust;
+    document.getElementById('job-phone').value = j.phone || '';
+    document.getElementById('job-model').value = j.model;
+    document.getElementById('job-issue').value = j.issue;
+    document.getElementById('job-bill').value = j.bill || '';
+    document.getElementById('job-adv').value = j.adv || '';
+    document.getElementById('job-status').value = j.status;
+    document.getElementById('job-note').value = j.note || '';
+    document.getElementById('job-sheet').style.display = 'flex';
+  }
+
+  function advanceJobStatus(id) {
+    const idx = repairJobs.findIndex(j => j.id === id);
+    if (idx === -1) return;
+    const cur = repairJobs[idx].status;
+    const next = cur === 'Pending' ? 'Ready' : (cur === 'Ready' ? 'Delivered' : 'Pending');
+    repairJobs[idx].status = next;
+    saveAll();
+    showToast('Marked as ' + next);
+  }
+
+  function deleteJob(id) {
+    openConfirm('Delete Repair Job?', 'Remove this servicing record permanently?', () => {
+      repairJobs = repairJobs.filter(j => j.id !== id);
+      saveAll();
+      showToast('Deleted');
+    });
+  }
+
+  function sendJobWhatsApp(id) {
+    const j = repairJobs.find(x => x.id === id);
+    if (!j) return;
+    const due = Math.max(0, Number(j.bill || 0) - Number(j.adv || 0));
+    const statusLine = j.status === 'Ready'
+      ? 'Your mobile phone repair is *COMPLETED & READY* for pickup!'
+      : (j.status === 'Delivered'
+        ? 'Thank you for choosing Mobile Mart! Your device has been delivered.'
+        : 'We have received your mobile phone for servicing.');
+
+    const billLine = (Number(j.bill || 0) > 0 || Number(j.adv || 0) > 0)
+      ? `• Total Bill: ₹${j.bill || 0} | Advance: ₹${j.adv || 0}\n• *Net Payable: ₹${due}*\n`
+      : '';
+
+    const msg = `Dear ${j.cust},\n\n*MOBILE MART - SERVICE UPDATE*\nOffice Road, Sonamura\n\n• Job ID: *#${j.jobCode}*\n• Device: *${j.model}*\n• Work: ${j.issue}\n• Status: *${j.status.toUpperCase()}*\n${billLine}\n${statusLine}\nContact: D Hossain (6909998882)`;
+    let ph = (j.phone || '').replace(/\D/g, '');
+    if (ph.length === 10) ph = '91' + ph;
+    const enc = encodeURIComponent(msg);
+
+    const isAndroid = /Android/i.test(navigator.userAgent);
+    if (isAndroid) {
+      window.location.href = ph.length >= 11
+        ? `intent://send?phone=${ph}&text=${enc}#Intent;scheme=whatsapp;package=com.whatsapp;end`
+        : `intent://send?text=${enc}#Intent;scheme=whatsapp;package=com.whatsapp;end`;
+    } else {
+      window.open(ph.length >= 11 ? `https://wa.me/${ph}?text=${enc}` : `https://wa.me/?text=${enc}`, '_blank');
+    }
+  }
+
+  function getLogoDataUrl() {
+    try {
+      const img = document.getElementById('shop-logo-hidden');
+      if (img && img.complete && img.naturalWidth > 0) {
+        const c = document.createElement('canvas');
+        c.width = img.naturalWidth;
+        c.height = img.naturalHeight;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.drawImage(img, 0, 0);
+        return c.toDataURL('image/png');
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  async function shareRepairPdf(id) {
+    const j = repairJobs.find(x => x.id === id);
+    if (!j) return;
+    if (!window.jspdf || !window.jspdf.jsPDF) {
+      showToast('PDF Engine loading, try again...');
+      return;
+    }
+
+    showToast('Generating Receipt PDF...');
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+    let headerRgb = [220, 38, 38];
+    let badgeText = 'SERVICE RECEIPT';
+    if (j.status === 'Ready') {
+      headerRgb = [37, 99, 235];
+      badgeText = 'READY FOR PICKUP';
+    } else if (j.status === 'Delivered') {
+      headerRgb = [22, 163, 74];
+      badgeText = 'DELIVERY RECEIPT';
+    }
+    const [r, g, b] = headerRgb;
+
+    doc.setFillColor(r, g, b);
+    doc.rect(0, 0, 210, 42, 'F');
+
+    let textX = 15;
+    const logoData = getLogoDataUrl();
+    if (logoData) {
+      try {
+        doc.setFillColor(255, 255, 255);
+        doc.roundedRect(14, 7, 28, 28, 3, 3, 'F');
+        doc.addImage(logoData, 'PNG', 15.5, 8.5, 25, 25);
+        textX = 48;
+      } catch (e) {}
+    }
+
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(20);
+    doc.text('MOBILE MART', textX, 17);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9.5);
+    doc.text('Office Road, Sonamura, Sepahijala, Tripura', textX, 24);
+    doc.text('Mobile / WhatsApp: +91 6909998882  |  +91 8798705561', textX, 30);
+
+    doc.setFillColor(255, 255, 255);
+    doc.roundedRect(146, 13, 50, 12, 3, 3, 'F');
+    doc.setTextColor(r, g, b);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9.5);
+    doc.text(badgeText, 171, 20.5, { align: 'center' });
+
+    doc.setFillColor(248, 250, 252);
+    doc.setDrawColor(226, 232, 240);
+    doc.roundedRect(14, 49, 182, 26, 3, 3, 'FD');
+
+    doc.setTextColor(15, 23, 42);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11);
+    doc.text(`Job ID: #${j.jobCode}`, 19, 58);
+    doc.text(`Received Date: ${j.date}`, 191, 58, { align: 'right' });
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(10);
+    doc.text(`Customer Name: ${j.cust}`, 19, 66);
+    doc.text(`Customer Mobile: ${j.phone || 'Not Provided'}`, 191, 66, { align: 'right' });
+
+    let y = 84;
+    doc.setFillColor(r, g, b);
+    doc.rect(14, y, 182, 9, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10);
+    doc.text('DEVICE & SERVICE DETAILS', 19, y + 6);
+
+    y += 15;
+    doc.setTextColor(15, 23, 42);
+
+    const drawDetailRow = (label, value) => {
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10.5);
+      doc.text(label, 19, y);
+      doc.setFont('helvetica', 'normal');
+      doc.text(String(value), 72, y);
+      doc.setDrawColor(226, 232, 240);
+      doc.line(14, y + 3.5, 196, y + 3.5);
+      y += 10;
+    };
+
+    drawDetailRow('Phone Model:', j.model);
+    drawDetailRow('Reported Problem:', j.issue);
+    drawDetailRow('Service Status:', j.status.toUpperCase());
+    if (j.note) {
+      drawDetailRow('Additional Note:', j.note);
+    }
+
+    const billAmt = Number(j.bill || 0);
+    const advAmt = Number(j.adv || 0);
+    const dueAmt = Math.max(0, billAmt - advAmt);
+
+    if (billAmt > 0 || advAmt > 0) {
+      y += 4;
+      doc.setFillColor(241, 245, 249);
+      doc.roundedRect(14, y, 182, 28, 3, 3, 'F');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10.5);
+      doc.setTextColor(15, 23, 42);
+      doc.text(`Estimated Service Charge: Rs. ${billAmt.toFixed(2)}`, 19, y + 8);
+      doc.text(`Advance Paid: Rs. ${advAmt.toFixed(2)}`, 19, y + 16);
+      doc.setTextColor(r, g, b);
+      doc.setFontSize(12);
+      doc.text(`Net Balance Payable: Rs. ${dueAmt.toFixed(2)}`, 19, y + 24);
+      y += 36;
+    } else {
+      y += 6;
+    }
+
+    doc.setDrawColor(r, g, b);
+    doc.setFillColor(255, 255, 255);
+    let msgTitle = '';
+    let msgLines = [];
+
+    if (j.status === 'Pending') {
+      msgTitle = 'DEVICE RECEIVED FOR REPAIR';
+      msgLines = [
+        `Dear ${j.cust}, we have received your ${j.model} on ${j.date} for repairing (${j.issue}).`,
+        'Our technician is inspecting and servicing your device. We will notify you once it is ready.'
+      ];
+    } else if (j.status === 'Ready') {
+      msgTitle = 'YOUR DEVICE IS REPAIRED & READY';
+      msgLines = [
+        `Dear ${j.cust}, your ${j.model} has been successfully repaired and is ready for pickup.`,
+        'Please visit Mobile Mart (Office Road, Sonamura) to collect your mobile phone.'
+      ];
+    } else {
+      msgTitle = 'DEVICE DELIVERED SUCCESSFULLY';
+      msgLines = [
+        `Dear ${j.cust}, your ${j.model} has been completely repaired and delivered to you.`,
+        'Thank you for trusting Mobile Mart for your mobile servicing needs!'
+      ];
+    }
+
+    doc.roundedRect(14, y, 182, 26, 3, 3, 'FD');
+    doc.setTextColor(r, g, b);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10.5);
+    doc.text(msgTitle, 19, y + 7);
+
+    doc.setTextColor(51, 65, 85);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9.5);
+    doc.text(msgLines, 19, y + 14);
+    y += 33;
+
+    if (j.status === 'Pending' || j.status === 'Ready') {
+      doc.setFillColor(254, 242, 242);
+      doc.setDrawColor(220, 38, 38);
+      doc.roundedRect(14, y, 182, 24, 3, 3, 'FD');
+      doc.setTextColor(185, 28, 28);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9.5);
+      doc.text('IMPORTANT TERMS & 30-DAY CUSTODY POLICY:', 19, y + 7);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
+      doc.text([
+        '1. Your mobile phone will remain under the safe custody of Mobile Mart for up to 30 days (1 month) only.',
+        '2. If you fail to collect your device within 30 days, the shopkeeper shall not be responsible for any loss or damage.'
+      ], 19, y + 13.5);
+    }
+
+    doc.setDrawColor(203, 213, 225);
+    doc.line(14, 268, 70, 268);
+    doc.line(140, 268, 196, 268);
+    doc.setTextColor(100, 116, 139);
+    doc.setFontSize(9);
+    doc.text('Customer Signature', 42, 273, { align: 'center' });
+    doc.text('Authorized Signatory (Mobile Mart)', 168, 273, { align: 'center' });
+
+    doc.setFontSize(8.5);
+    doc.text('Mobile Mart • Office Road, Sonamura, Tripura • Thank you for your business!', 105, 285, { align: 'center' });
+
+    const fileName = `${j.jobCode}_${j.cust.replace(/\s+/g, '_')}.pdf`;
+    let ph = (j.phone || '').replace(/\D/g, '');
+    if (ph.length === 10) ph = '91' + ph;
+
+    // 1. Mobile Browser Web Share API (if supported)
+    try {
+      const pdfBlob = doc.output('blob');
+      const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
+      if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+        await navigator.share({
+          title: `Mobile Mart - ${j.jobCode}`,
+          text: `Service Receipt (#${j.jobCode}) for ${j.cust} - ${j.model}`,
+          files: [pdfFile]
+        });
+        return;
+      }
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+    }
+
+    // 2. Data URI Download (Works in PC Browser + Sketchware DownloadListener)
+    const pdfBase64 = doc.output('datauristring').split(',')[1];
+    const phoneParam = ph.length >= 11 ? `;phone=${ph}` : '';
+    const shareUri = `data:application/pdf;name=${fileName};share=true${phoneParam};base64,${pdfBase64}`;
+
+    const a = document.createElement('a');
+    a.href = shareUri;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    showToast('PDF Saved: ' + fileName);
+  }
+
+  function renderJobs() {
+    let pend = 0, ready = 0, deliv = 0, totalDue = 0;
+    repairJobs.forEach(j => {
+      if (j.status === 'Pending') pend++;
+      else if (j.status === 'Ready') ready++;
+      else if (j.status === 'Delivered') deliv++;
+
+      if (j.status !== 'Delivered') {
+        totalDue += Math.max(0, Number(j.bill || 0) - Number(j.adv || 0));
+      }
+    });
+
+    document.getElementById('stat-pending').innerText = pend;
+    document.getElementById('stat-ready').innerText = ready;
+    document.getElementById('stat-delivered').innerText = deliv;
+    document.getElementById('stat-due-total').innerText = 'Due: ₹' + totalDue.toLocaleString('en-IN');
+
+    const q = (document.getElementById('search-jobs').value || '').trim().toLowerCase();
+    const list = repairJobs.filter(j => {
+      const matchSt = currentFilter === 'All' || j.status === currentFilter;
+      if (!matchSt) return false;
+      return j.cust.toLowerCase().includes(q) ||
+        j.model.toLowerCase().includes(q) ||
+        j.issue.toLowerCase().includes(q) ||
+        j.jobCode.toLowerCase().includes(q) ||
+        (j.phone && j.phone.includes(q));
+    });
+
+    const box = document.getElementById('jobs-list-box');
+    if (list.length === 0) {
+      box.innerHTML = `<div style="background:var(--surface); border:1px solid var(--border); border-radius:18px; padding:28px 16px; text-align:center; color:var(--text-muted); font-size:13px;">No ${currentFilter === 'All' ? '' : currentFilter.toLowerCase()} repair jobs found.<br>Tap <strong>+ New Repair</strong> below to add a phone.</div>`;
+      return;
+    }
+
+    box.innerHTML = list.map((j, index) => {
+      const due = Math.max(0, Number(j.bill || 0) - Number(j.adv || 0));
+      const cardCls = j.status === 'Ready' ? 'ready' : (j.status === 'Delivered' ? 'delivered' : '');
+      const badgeCls = j.status === 'Ready' ? 'st-ready' : (j.status === 'Delivered' ? 'st-delivered' : 'st-pending');
+      const nextBtnTxt = j.status === 'Pending' ? 'Mark Ready' : (j.status === 'Ready' ? 'Mark Delivered' : 'Reopen');
+      const nextBtnCls = j.status === 'Pending' ? 'blue-btn' : 'status-main';
+
+      return `
+        <div class="job-card ${cardCls}" style="animation-delay:${Math.min(index * 0.04, 0.25)}s;">
+          <div class="job-top">
+            <div onclick="editJob(${j.id})" style="flex:1;">
+              <span class="job-id-tag">#${j.jobCode} • ${j.date}</span>
+              <div class="job-model">${j.model}</div>
+              <div class="job-issue">${j.issue}</div>
+              <div class="job-meta">Client: <strong>${j.cust}</strong> ${j.phone ? '• ' + j.phone : ''}</div>
+              ${j.note ? `<div class="job-meta" style="font-size:11px;">Note: ${j.note}</div>` : ''}
+            </div>
+            <span class="status-badge ${badgeCls}">${j.status.toUpperCase()}</span>
+          </div>
+
+          <div class="billing-strip">
+            <span>Est: ₹${j.bill || 0} &nbsp;|&nbsp; Adv: ₹${j.adv || 0}</span>
+            <span style="color:var(--primary); font-weight:900;">Due: ₹${due}</span>
+          </div>
+
+          <div class="job-actions">
+            <button class="act-btn ${nextBtnCls}" onclick="advanceJobStatus(${j.id})">${nextBtnTxt}</button>
+            <button class="act-btn pdf-btn" onclick="shareRepairPdf(${j.id})" title="Download & Share Receipt PDF">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+              <span>PDF</span>
+            </button>
+            <button class="act-btn icon-sq wa" onclick="sendJobWhatsApp(${j.id})" title="WhatsApp Message">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+            </button>
+            ${j.phone ? `<a href="tel:${j.phone}" class="act-btn icon-sq call-btn" title="Call Customer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg></a>` : ''}
+            <button class="act-btn del" onclick="deleteJob(${j.id})" title="Delete">✕</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function toggleTheme() {
+    const cur = document.documentElement.getAttribute('data-theme');
+    const next = cur === 'light' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', next);
+    localStorage.setItem('mm_theme_v2', next);
+    updateThemeIcon(next);
+  }
+  function updateThemeIcon(t) {
+    document.getElementById('theme-icon').innerHTML = t === 'dark'
+      ? '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line>'
+      : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.innerText = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2200);
+  }
+</script>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+  import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDu411vc2ysi5mz1PpLUp4Lw8KIrfPObXE",
+    authDomain: "mobilemart-ghs.firebaseapp.com",
+    projectId: "mobilemart-ghs",
+    storageBucket: "mobilemart-ghs.firebasestorage.app",
+    messagingSenderId: "960083939975",
+    appId: "1:960083939975:web:f2145eac9b880e21781e22"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  const storeDocRef = doc(db, "mobilemart", "storeData");
+  let unsubscribeFirebase = null;
+
+  function applyCloudSnapshot(data) {
+    if (!data) return;
+
+    if (Array.isArray(data.blockedPhones)) {
+      localStorage.setItem('mm_blocked_phones_v2', JSON.stringify(data.blockedPhones));
+      if (authSession && !ADMIN_PHONES.includes(authSession.phone) && data.blockedPhones.includes(authSession.phone)) {
+        localStorage.removeItem('mm_auth_user_v2');
+        window.location.replace('index.html');
+        return;
+      }
+    }
+    if (Array.isArray(data.staffUsers)) {
+      localStorage.setItem('mm_staff_users_v2', JSON.stringify(data.staffUsers));
+    }
+
+    if (Number(data.ts) > lastCloudTs) {
+      lastCloudTs = Number(data.ts);
+      localStorage.setItem('mm_cloud_ts_v2', lastCloudTs);
+
+      if (Array.isArray(data.repairJobs)) {
+        repairJobs = data.repairJobs;
+        localStorage.setItem('mm_repairs_v2', JSON.stringify(repairJobs));
+      }
+      if (Array.isArray(data.folderStock)) localStorage.setItem('mm_folder_stock_v2', JSON.stringify(data.folderStock));
+      if (Array.isArray(data.newOrders)) localStorage.setItem('mm_orders_v2', JSON.stringify(data.newOrders));
+      if (Array.isArray(data.creditParties)) localStorage.setItem('mm_credit_parties_v2', JSON.stringify(data.creditParties));
+      if (Array.isArray(data.cctvPasswords)) localStorage.setItem('mm_cctv_pass_v2', JSON.stringify(data.cctvPasswords));
+      if (Array.isArray(data.savedEstimates)) localStorage.setItem('mm_cctv_estimates_v2', JSON.stringify(data.savedEstimates));
+      if (Array.isArray(data.dailyCash)) localStorage.setItem('mm_daily_cash_v2', JSON.stringify(data.dailyCash));
+
+      renderJobs();
+      setSyncPill('ok', 'UPDATED');
+      showToast('Repair Jobs Synced!');
+    } else {
+      setSyncPill('ok', 'SYNCED');
+    }
+  }
+
+  window.pushToCloud = async function() {
+    if (!navigator.onLine) {
+      setSyncPill('offline', 'OFFLINE');
+      return;
+    }
+    setSyncPill('syncing', 'SYNCING');
+
+    const ts = Date.now();
+    lastCloudTs = ts;
+    localStorage.setItem('mm_cloud_ts_v2', ts);
+
+    const rawCash = JSON.parse(localStorage.getItem('mm_daily_cash_v2')) || [];
+    const syncSafeCash = rawCash.map(({ photo, ...rest }) => ({ ...rest, hasPhoto: !!photo }));
+
+    const payload = {
+      ts,
+      folderStock: JSON.parse(localStorage.getItem('mm_folder_stock_v2')) || [],
+      newOrders: JSON.parse(localStorage.getItem('mm_orders_v2')) || [],
+      staffUsers: JSON.parse(localStorage.getItem('mm_staff_users_v2')) || [],
+      blockedPhones: JSON.parse(localStorage.getItem('mm_blocked_phones_v2')) || [],
+      creditParties: JSON.parse(localStorage.getItem('mm_credit_parties_v2')) || [],
+      cctvPasswords: JSON.parse(localStorage.getItem('mm_cctv_pass_v2')) || [],
+      savedEstimates: JSON.parse(localStorage.getItem('mm_cctv_estimates_v2')) || [],
+      repairJobs,
+      dailyCash: syncSafeCash
+    };
+
+    try {
+      await setDoc(storeDocRef, payload, { merge: true });
+      setSyncPill('ok', 'SYNCED');
+    } catch (e) {
+      console.error("Firebase Push Error:", e);
+      setSyncPill('offline', 'ERR');
+    }
+  };
+
+  window.pullFromCloud = async function(showMsg = false) {
+    if (!navigator.onLine) {
+      setSyncPill('offline', 'OFFLINE');
+      return;
+    }
+    if (showMsg) setSyncPill('syncing', 'CHECKING');
+    try {
+      const snap = await getDoc(storeDocRef);
+      if (snap.exists()) {
+        const data = snap.data();
+        if (Number(data.ts) > lastCloudTs) {
+          applyCloudSnapshot(data);
+          return;
+        }
+      }
+      setSyncPill('ok', 'SYNCED');
+      if (showMsg) showToast('Already Up to Date');
+    } catch (e) {
+      console.error("Firebase Pull Error:", e);
+      setSyncPill('offline', 'OFFLINE');
+    }
+  };
+
+  window.startFirebaseListener = function() {
+    if (unsubscribeFirebase) return;
+    unsubscribeFirebase = onSnapshot(storeDocRef, (snap) => {
+      if (snap.exists()) {
+        applyCloudSnapshot(snap.data());
+      } else {
+        setSyncPill('ok', 'SYNCED');
+      }
+    }, (error) => {
+      console.error("Firebase Listener Error:", error);
+      setSyncPill('offline', 'OFFLINE');
+    });
+  };
+
+  if (localStorage.getItem('mm_auto_sync_v2') !== 'false') {
+    window.startFirebaseListener();
+  }
+</script>
+</body>
+</html>

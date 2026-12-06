@@ -214,6 +214,7 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+    position: relative;
     transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s, box-shadow 0.2s;
   }
   .folder-card:active {
@@ -811,7 +812,6 @@
     </div>
   </div>
   <div style="display:flex; gap:7px;">
-    <!-- Top Right PDF Button (Shown inside Orders & Stock Folders) -->
     <button class="btn btn-sm" id="header-pdf-btn" style="display:none; background:var(--primary-soft); color:var(--primary);" onclick="handleHeaderPdfClick()">PDF</button>
     <button class="icon-btn" onclick="pullFromFirebaseCloud(true)" title="Sync Now">
       <svg id="sync-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
@@ -849,14 +849,14 @@
       </div>
       <div onclick="openSection('stock')">
         <div class="hero-stat-label">Total Folders</div>
-        <div class="hero-stat-val">8</div>
+        <div class="hero-stat-val" id="dash-total-folders">8</div>
       </div>
     </div>
   </div>
 
   <div class="section-head anim">
     <span class="section-title">Quick Access</span>
-    <span onclick="openSection('stock')" style="font-size:12px; font-weight:800; color:var(--primary); cursor:pointer;">All 8 Folders →</span>
+    <span onclick="openSection('stock')" style="font-size:12px; font-weight:800; color:var(--primary); cursor:pointer;" id="dash-all-folders-link">All Folders →</span>
   </div>
 
   <div class="folder-grid anim">
@@ -973,17 +973,17 @@
   <div id="home-orders-preview" class="anim"></div>
 </div>
 
-<!-- 2. STOCK FOLDERS VIEW -->
+<!-- 2. STOCK FOLDERS VIEW (WITH + NEW FOLDER BUTTON) -->
 <div id="view-stock" class="view">
   <div class="anim" style="margin-bottom:12px;">
-    <input type="text" id="global-stock-search" autocomplete="off" placeholder="Search any model across all 8 folders..." oninput="renderGlobalSearch()">
+    <input type="text" id="global-stock-search" autocomplete="off" placeholder="Search any model across all folders..." oninput="renderGlobalSearch()">
   </div>
   <div id="global-search-results" class="anim" style="display:none; margin-bottom:14px;"></div>
 
   <div id="folders-container" class="anim">
     <div class="section-head">
-      <span class="section-title">Parts Stock Folders (8 Categories)</span>
-      <button class="btn btn-sm" style="background:var(--primary-soft); color:var(--primary);" onclick="downloadStockPdf('all')">All Stock PDF</button>
+      <span class="section-title" id="stock-folders-heading">Parts Stock Folders</span>
+      <button class="btn btn-sm" onclick="openNewFolderSheet()">+ New Folder</button>
     </div>
     <div class="folder-grid" id="all-folders-grid"></div>
   </div>
@@ -1005,6 +1005,26 @@
   <span>Add Item</span>
 </button>
 
+<!-- POPUP SHEET: CREATE NEW STOCK FOLDER -->
+<div class="sheet-backdrop" id="new-folder-sheet" onclick="if(event.target===this) closeNewFolderSheet()">
+  <div class="sheet-card">
+    <div class="sheet-header">
+      <span style="font-size:16px; font-weight:900; color:var(--primary);">+ Create New Stock Folder</span>
+      <button class="close-sheet-btn" onclick="closeNewFolderSheet()">✕</button>
+    </div>
+    <div class="form-group">
+      <label>Folder Name *</label>
+      <input type="text" id="new-folder-name" placeholder="e.g. Charging Flex / Speaker / IC / Touch">
+    </div>
+    <div class="form-group">
+      <label>Subtitle / Description (Optional)</label>
+      <input type="text" id="new-folder-sub" placeholder="e.g. Model • Qnty" value="Model • Qnty">
+    </div>
+    <button class="btn" onclick="createNewFolder()">Create & Sync Folder</button>
+  </div>
+</div>
+
+<!-- POPUP SHEET: ADD / EDIT STOCK ITEM -->
 <div class="sheet-backdrop" id="stock-sheet-backdrop" onclick="if(event.target===this) closeStockSheet()">
   <div class="sheet-card">
     <div class="sheet-header">
@@ -1056,17 +1076,7 @@
     <div style="display:grid; grid-template-columns:1.4fr 1fr; gap:10px;">
       <div class="form-group">
         <label>Part / Folder *</label>
-        <select id="ord-category">
-          <option value="Display">Display</option>
-          <option value="Button">Button</option>
-          <option value="Battery">Battery</option>
-          <option value="Cover">Cover</option>
-          <option value="Tempered Glass">Tempered Glass</option>
-          <option value="Back Panel">Back Panel</option>
-          <option value="Middle Frame">Middle Frame</option>
-          <option value="Sim Tray">Sim Tray</option>
-          <option value="Smartphone / Other">Smartphone / Other</option>
-        </select>
+        <select id="ord-category"></select>
       </div>
       <div class="form-group">
         <label>Quantity *</label>
@@ -1139,7 +1149,7 @@
   </div>
 </div>
 
-<!-- 4. SETTINGS, ADMIN PANEL, GOOGLE DRIVE BACKUP & DISPLAY SCALE VIEW -->
+<!-- 4. SETTINGS VIEW (ADMIN-ONLY BACKUP & CLOUD CONTROLS; HIDDEN FOR STAFF) -->
 <div id="view-settings" class="view">
   <div class="settings-banner anim">
     <div class="settings-logo-box">
@@ -1192,7 +1202,7 @@
     </div>
   </div>
 
-  <!-- Display & Font Size Control (Auto / Manual) -->
+  <!-- Display & Screen Scaling (Visible to both Admin & Staff) -->
   <div class="card anim">
     <div class="set-head">
       <div class="set-icon">
@@ -1225,8 +1235,8 @@
     </div>
   </div>
 
-  <!-- Cloud Sync Control -->
-  <div class="card anim">
+  <!-- ADMIN ONLY: Cloud Sync Control (Hidden for Staff so Auto-Sync runs automatically) -->
+  <div class="card anim" id="admin-cloud-sync-card" style="display:none;">
     <div class="set-head">
       <div class="set-icon">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path></svg>
@@ -1254,8 +1264,8 @@
     </div>
   </div>
 
-  <!-- Google Drive & Local Backup Management -->
-  <div class="card anim">
+  <!-- ADMIN ONLY: Google Drive & Local Backup Management (Hidden for Staff) -->
+  <div class="card anim" id="admin-backup-card" style="display:none;">
     <div class="set-head">
       <div class="set-icon">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
@@ -1268,8 +1278,8 @@
 
     <div class="set-row">
       <div>
-        <div class="set-title">Auto Daily Drive Snapshot</div>
-        <div class="set-sub">Remind & prepare daily backup file automatically</div>
+        <div class="set-title">Auto Daily Drive Backup</div>
+        <div class="set-sub">Automatically generate daily backup file for Google Drive</div>
       </div>
       <label class="switch">
         <input type="checkbox" id="gdrive-auto-toggle" onchange="toggleGDriveAuto()">
@@ -1278,12 +1288,12 @@
     </div>
 
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px;">
-      <button class="btn btn-success" onclick="backupToGoogleDrive()">Save to Drive</button>
+      <button class="btn btn-success" onclick="backupToGoogleDrive()">Backup to Drive</button>
       <button class="btn btn-outline" onclick="openGoogleDriveFolder()">Open Drive</button>
     </div>
 
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px;">
-      <button class="btn btn-dark" onclick="exportJsonBackup()">Local JSON</button>
+      <button class="btn btn-dark" onclick="exportJsonBackup()">Export JSON</button>
       <button class="btn btn-outline" onclick="document.getElementById('import-file-input').click()">Restore JSON</button>
     </div>
     <input type="file" id="import-file-input" accept=".json" style="display:none;" onchange="importJsonBackup(event)">
@@ -1368,7 +1378,6 @@
     window.location.replace('index.html');
   }
 
-  // Apply Display Scale Preferences
   function applyUiScalePrefs() {
     const sc = localStorage.getItem('mm_font_scale_v2') || '1';
     const mw = localStorage.getItem('mm_screen_width_v2') || '720px';
@@ -1407,11 +1416,9 @@
     if (navigator.share) {
       try { await navigator.share({ title: 'Rate Mobile Mart - Sonamura', text: shareText, url: GOOGLE_REVIEW_LINK }); return; } catch (e) {}
     }
-    const enc = encodeURIComponent(shareText);
-    openExternalUrl(`https://wa.me/?text=${enc}`);
+    openExternalUrl(`https://wa.me/?text=${encodeURIComponent(shareText)}`);
   }
 
-  // Smartphone Models Database
   const BRAND_MODELS_RAW = {
     "OPPO": "A6t Pro, A6t, A6s 5G, A6 Pro 5G, A6 5G, A5 Pro 5G, A5 5G, A3 Pro 5G, A3x 5G, A60, A59 5G, A58, A79 5G, A78, A57, A55, A54, A53, A38, A18, A17, A16, A31, A15, A12, F29 Pro 5G, F27 Pro+ 5G, F25 Pro 5G, F23 5G, F21 Pro, F19 Pro, F17, Reno14 5G, Reno13, Reno12, Reno11, Reno10, Reno8",
     "Redmi": "Note 15 Pro 5G, Note 15 5G, Note 14 Pro+ 5G, Note 14 Pro 5G, Note 14 5G, Note 13 Pro+, Note 13 Pro, Note 13 5G, Note 12 Pro, Note 12 5G, Note 11, Note 10 Pro, Note 10, Note 9, Note 8, 14C 5G, 13 5G, 13C, 12 5G, 12, 10, 9 Power, 9A, A3, A2",
@@ -1464,16 +1471,22 @@
   }
   function pickCoverSug(val) { document.getElementById('item-v1').value = val; document.getElementById('cover-sug-box').style.display = 'none'; }
 
-  const STOCK_FOLDERS = [
-    { key: 'display', name: 'Display', sub: 'Model • Qnty' },
-    { key: 'button', name: 'Button', sub: 'Inner/Outer • Power/Vol' },
-    { key: 'battery', name: 'Battery', sub: 'Model • Qnty' },
-    { key: 'cover', name: 'Cover', sub: 'Model • Cover Name • Qnty' },
-    { key: 'glass', name: 'Tempered Glass', sub: 'Normal / Premium' },
-    { key: 'backpanel', name: 'Back Panel', sub: 'Variant • Color • Qnty' },
-    { key: 'middleframe', name: 'Middle Frame', sub: 'Model • Qnty' },
-    { key: 'simtray', name: 'Sim Tray', sub: 'Model • Qnty' }
+  // Default 8 Folders + Custom User Folders
+  const DEFAULT_FOLDERS = [
+    { key: 'display', name: 'Display', sub: 'Model • Qnty', builtin: true },
+    { key: 'button', name: 'Button', sub: 'Inner/Outer • Power/Vol', builtin: true },
+    { key: 'battery', name: 'Battery', sub: 'Model • Qnty', builtin: true },
+    { key: 'cover', name: 'Cover', sub: 'Model • Cover Name • Qnty', builtin: true },
+    { key: 'glass', name: 'Tempered Glass', sub: 'Normal / Premium', builtin: true },
+    { key: 'backpanel', name: 'Back Panel', sub: 'Variant • Color • Qnty', builtin: true },
+    { key: 'middleframe', name: 'Middle Frame', sub: 'Model • Qnty', builtin: true },
+    { key: 'simtray', name: 'Sim Tray', sub: 'Model • Qnty', builtin: true }
   ];
+
+  let customFolders = JSON.parse(localStorage.getItem('mm_custom_folders_v2')) || [];
+  function getAllFolders() {
+    return [...DEFAULT_FOLDERS, ...customFolders];
+  }
 
   let folderStock = JSON.parse(localStorage.getItem('mm_folder_stock_v2')) || [];
   let newOrders = JSON.parse(localStorage.getItem('mm_orders_v2')) || [];
@@ -1530,6 +1543,12 @@
       }
     }
 
+    // Staff must always have Auto Sync forced ON, and Cloud/Backup cards hidden
+    if (!adminMode) {
+      autoSyncEnabled = true;
+      localStorage.setItem('mm_auto_sync_v2', 'true');
+    }
+
     document.getElementById('dash-role-tag').innerText = adminMode
       ? 'ADMIN DASHBOARD • D HOSSAIN'
       : `STAFF MODE • ${(authSession.name || 'STAFF').toUpperCase()}`;
@@ -1539,6 +1558,9 @@
       : `Logged in as Staff: ${authSession.name} (${authSession.phone})`;
 
     document.getElementById('admin-panel-section').style.display = adminMode ? 'block' : 'none';
+    document.getElementById('admin-cloud-sync-card').style.display = adminMode ? 'block' : 'none';
+    document.getElementById('admin-backup-card').style.display = adminMode ? 'block' : 'none';
+
     if (adminMode) {
       updateAdminPassStatusUI();
       renderAdminNoteUI();
@@ -1603,6 +1625,42 @@
     showToast('Admin Password Removed');
   }
 
+  // --- CREATE & DELETE CUSTOM STOCK FOLDERS ---
+  function openNewFolderSheet() {
+    document.getElementById('new-folder-name').value = '';
+    document.getElementById('new-folder-sub').value = 'Model • Qnty';
+    document.getElementById('new-folder-sheet').style.display = 'flex';
+  }
+  function closeNewFolderSheet() { document.getElementById('new-folder-sheet').style.display = 'none'; }
+
+  function createNewFolder() {
+    const name = document.getElementById('new-folder-name').value.trim();
+    const sub = document.getElementById('new-folder-sub').value.trim() || 'Model • Qnty';
+    if (!name) { showToast('Enter Folder Name'); return; }
+
+    const key = 'folder_' + name.toLowerCase().replace(/[^a-z0-9]/g, '') + '_' + Date.now().toString().slice(-4);
+    if (getAllFolders().some(f => f.name.toLowerCase() === name.toLowerCase())) {
+      showToast('Folder already exists!');
+      return;
+    }
+
+    customFolders.push({ key, name, sub, builtin: false });
+    localStorage.setItem('mm_custom_folders_v2', JSON.stringify(customFolders));
+    closeNewFolderSheet();
+    saveAll(`Created Folder: ${name}`);
+    showToast(`Folder "${name}" Created!`);
+  }
+
+  function deleteCustomFolder(key, name, e) {
+    if (e) e.stopPropagation();
+    openConfirm('Delete Folder?', `Delete "${name}" folder? Items inside will remain in backup.`, () => {
+      customFolders = customFolders.filter(f => f.key !== key);
+      localStorage.setItem('mm_custom_folders_v2', JSON.stringify(customFolders));
+      saveAll(`Deleted Folder: ${name}`);
+      showToast('Folder Deleted');
+    });
+  }
+
   // --- 1-CLICK PDF GENERATOR FOR STOCK & NEW ORDERS ---
   function handleHeaderPdfClick() {
     if (window.currentView === 'orders') downloadOrdersPdf();
@@ -1615,8 +1673,9 @@
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
 
-    const fObj = STOCK_FOLDERS.find(x => x.key === folderKey);
-    const titleLabel = folderKey === 'all' ? 'ALL STOCK REPORT' : `${fObj.name.toUpperCase()} STOCK`;
+    const allF = getAllFolders();
+    const fObj = allF.find(x => x.key === folderKey);
+    const titleLabel = folderKey === 'all' ? 'ALL STOCK REPORT' : `${(fObj ? fObj.name : folderKey).toUpperCase()} STOCK`;
     const items = folderKey === 'all' ? folderStock : folderStock.filter(i => i.folder === folderKey);
     const totalPcs = items.reduce((a, b) => a + Number(b.qty || 0), 0);
 
@@ -1642,7 +1701,7 @@
     doc.roundedRect(14, y, 182, 13, 3, 3, 'F');
     doc.setTextColor(15, 23, 42);
     doc.setFontSize(10);
-    doc.text(`Category: ${folderKey === 'all' ? 'All 8 Folders' : fObj.name}`, 19, y + 8.5);
+    doc.text(`Category: ${folderKey === 'all' ? 'All Folders' : fObj.name}`, 19, y + 8.5);
     doc.text(`Models: ${items.length}  |  Total Qnty: ${totalPcs} pcs`, 191, y + 8.5, { align: 'right' });
 
     y += 19;
@@ -1658,7 +1717,7 @@
     doc.setTextColor(15, 23, 42);
     items.forEach((it, idx) => {
       if (y > 272) { doc.addPage(); y = 20; }
-      const fn = (STOCK_FOLDERS.find(x => x.key === it.folder) || {}).name || it.folder;
+      const fn = (allF.find(x => x.key === it.folder) || {}).name || it.folder;
       const meta = [folderKey === 'all' ? fn : '', it.v1, it.v2].filter(Boolean).join(' • ') || '-';
       doc.setFont('helvetica', 'bold');
       doc.text(String(idx + 1), 18, y);
@@ -1745,18 +1804,30 @@
     showToast('Orders PDF Downloaded!');
   }
 
-  // --- GOOGLE DRIVE BACKUP (AUTO & MANUAL) ---
+  // --- ADMIN GOOGLE DRIVE BACKUP (AUTO DAILY & MANUAL) ---
   function toggleGDriveAuto() {
     const isOn = document.getElementById('gdrive-auto-toggle').checked;
     localStorage.setItem('mm_gdrive_auto_v2', isOn ? 'true' : 'false');
     showToast(isOn ? 'Auto Daily Drive Backup Enabled' : 'Auto Daily Backup Disabled');
   }
 
-  function backupToGoogleDrive() {
+  function checkAutoDailyDriveBackup() {
+    if (!isAdminUser()) return;
+    if (localStorage.getItem('mm_gdrive_auto_v2') !== 'true') return;
+    const today = new Date().toISOString().slice(0, 10);
+    const lastAutoDay = localStorage.getItem('mm_gdrive_auto_day_v2') || '';
+    if (lastAutoDay !== today) {
+      localStorage.setItem('mm_gdrive_auto_day_v2', today);
+      setTimeout(() => backupToGoogleDrive(true), 1500);
+    }
+  }
+
+  function backupToGoogleDrive(isAuto = false) {
     const fullBackup = {
       app: "Mobile Mart Store Manager",
       exportedAt: new Date().toLocaleString('en-IN'),
       folderStock,
+      customFolders,
       newOrders,
       repairJobs: JSON.parse(localStorage.getItem('mm_repairs_v2')) || [],
       creditParties: JSON.parse(localStorage.getItem('mm_credit_parties_v2')) || [],
@@ -1777,8 +1848,9 @@
 
     const nowTime = new Date().toLocaleString('en-IN');
     localStorage.setItem('mm_gdrive_last_v2', nowTime);
-    document.getElementById('gdrive-last-label').innerText = 'Last Drive Backup: ' + nowTime;
-    showToast('Backup Ready! Select Google Drive to Upload.');
+    const lbl = document.getElementById('gdrive-last-label');
+    if (lbl) lbl.innerText = 'Last Drive Backup: ' + nowTime;
+    showToast(isAuto ? 'Daily Auto Backup Ready for Drive!' : 'Select Google Drive to Save Backup');
   }
 
   function openGoogleDriveFolder() {
@@ -1806,6 +1878,7 @@
     if (window.startFirebaseListener) {
       window.startFirebaseListener();
     }
+    checkAutoDailyDriveBackup();
   };
 
   function clearSearchInputs() {
@@ -1887,9 +1960,12 @@
     } else {
       backBtn.style.display = 'flex';
       logoImg.style.display = 'none';
-      if (viewName === 'stock') { title.innerText = 'Stock Folders'; sub.innerText = '8 Dedicated Parts Categories'; }
+      if (viewName === 'stock') {
+        title.innerText = 'Stock Folders';
+        sub.innerText = `${getAllFolders().length} Dedicated Parts Categories`;
+      }
       if (viewName === 'folder-detail') {
-        const f = STOCK_FOLDERS.find(x => x.key === activeFolderKey);
+        const f = getAllFolders().find(x => x.key === activeFolderKey);
         title.innerText = f ? f.name + ' Stock' : 'Folder';
         sub.innerText = f ? f.sub : '';
         renderFolderItems();
@@ -1897,7 +1973,7 @@
       if (viewName === 'orders') { title.innerText = 'New Orders'; sub.innerText = 'Customer & Parts Order List'; }
       if (viewName === 'settings') {
         title.innerText = 'Settings & About';
-        sub.innerText = isAdminUser() ? 'Admin Controls, Cloud Sync & Shop Info' : 'Cloud Sync, Account & Shop Info';
+        sub.innerText = isAdminUser() ? 'Admin Controls, Backup & Shop Info' : 'Display Settings & Shop Info';
         applyRolePermissions(false);
       }
     }
@@ -1997,16 +2073,22 @@
 
   function saveLocal() {
     localStorage.setItem('mm_folder_stock_v2', JSON.stringify(folderStock));
+    localStorage.setItem('mm_custom_folders_v2', JSON.stringify(customFolders));
     localStorage.setItem('mm_orders_v2', JSON.stringify(newOrders));
   }
 
   function saveAll(cloudNote) {
-    saveLocal(); refreshUI();
-    if (autoSyncEnabled && window.pushToFirebaseCloud) window.pushToFirebaseCloud(cloudNote, false);
+    saveLocal();
+    refreshUI();
+    // Always push immediately for Staff or when Auto-Sync is enabled
+    if ((!isAdminUser() || autoSyncEnabled) && window.pushToFirebaseCloud) {
+      window.pushToFirebaseCloud(cloudNote, false);
+    }
   }
 
   function refreshUI() {
-    renderHomeAndFolders(); renderOrders();
+    renderHomeAndFolders();
+    renderOrders();
     if (window.currentView === 'folder-detail') renderFolderItems();
   }
 
@@ -2015,19 +2097,26 @@
   }
 
   function renderHomeAndFolders() {
+    const allF = getAllFolders();
     const totalQty = folderStock.reduce((a, b) => a + Number(b.qty || 0), 0);
     const pendingOrd = newOrders.filter(o => o.status === 'Pending').length;
     document.getElementById('dash-total-qty').innerText = totalQty;
     document.getElementById('dash-pending-orders').innerText = pendingOrd;
+    document.getElementById('dash-total-folders').innerText = allF.length;
+    document.getElementById('dash-all-folders-link').innerText = `All ${allF.length} Folders →`;
+    document.getElementById('stock-folders-heading').innerText = `Parts Stock Folders (${allF.length} Categories)`;
     document.getElementById('dash-display-qty').innerText = getFolderTotalQty('display') + ' pcs';
 
-    document.getElementById('all-folders-grid').innerHTML = STOCK_FOLDERS.map(f => `
+    document.getElementById('all-folders-grid').innerHTML = allF.map(f => `
       <div class="folder-card" onclick="openFolder('${f.key}')">
         <div class="folder-top">
           <div class="folder-icon">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
           </div>
-          <span class="folder-count">${getFolderTotalQty(f.key)} pcs</span>
+          <div style="display:flex; align-items:center; gap:4px;">
+            <span class="folder-count">${getFolderTotalQty(f.key)} pcs</span>
+            ${!f.builtin ? `<button onclick="deleteCustomFolder('${f.key}', '${f.name.replace(/'/g, "\\'")}', event)" style="background:var(--primary-soft); color:var(--danger); border:none; border-radius:8px; padding:3px 6px; font-size:10px; font-weight:900;">✕</button>` : ''}
+          </div>
         </div>
         <div>
           <div class="folder-name">${f.name}</div>
@@ -2056,11 +2145,12 @@
     if (!q) { resBox.style.display = 'none'; foldersBox.style.display = 'block'; return; }
     foldersBox.style.display = 'none'; resBox.style.display = 'block';
 
+    const allF = getAllFolders();
     const matches = folderStock.filter(i => i.model.toLowerCase().includes(q) || (i.v1 && i.v1.toLowerCase().includes(q)) || (i.v2 && i.v2.toLowerCase().includes(q)));
     resBox.innerHTML = matches.length === 0
       ? '<div class="card" style="text-align:center; color:var(--text-muted); font-size:13px;">No matching model found in any folder.</div>'
       : matches.map(item => {
-          const f = STOCK_FOLDERS.find(x => x.key === item.folder);
+          const f = allF.find(x => x.key === item.folder);
           return `
             <div class="stock-row" onclick="openFolder('${item.folder}')">
               <div>
@@ -2077,7 +2167,7 @@
 
   function buildDynamicFolderFields(key) {
     const box = document.getElementById('dynamic-folder-fields');
-    const f = STOCK_FOLDERS.find(x => x.key === key);
+    const f = getAllFolders().find(x => x.key === key);
     document.getElementById('folder-form-title').innerText = '+ Add ' + (f ? f.name : 'Item');
     if (key === 'cover') {
       box.innerHTML = `<div class="form-group"><label>Cover Name / Type *</label><input type="text" id="item-v1" autocomplete="off" placeholder="e.g. Transparent Clear, Silicone..." onfocus="showCoverSug()" oninput="showCoverSug()"><div class="sug-list" id="cover-sug-box"></div></div>`;
@@ -2100,17 +2190,23 @@
 
     if (editId) {
       const idx = folderStock.findIndex(i => i.id == editId);
-      if (idx !== -1) folderStock[idx] = { ...folderStock[idx], model, qty, v1, v2 };
+      if (idx !== -1) folderStock[idx] = { ...folderStock[idx], model, qty, v1, v2, updatedAt: Date.now() };
     } else {
       const existIdx = folderStock.findIndex(i => i.folder === activeFolderKey && i.model.toLowerCase() === model.toLowerCase() && (i.v1 || '').toLowerCase() === v1.toLowerCase() && (i.v2 || '').toLowerCase() === v2.toLowerCase());
-      if (existIdx !== -1) folderStock[existIdx].qty = Number(folderStock[existIdx].qty) + qty;
-      else folderStock.unshift({ id: Date.now(), folder: activeFolderKey, model, qty, v1, v2 });
+      if (existIdx !== -1) {
+        folderStock[existIdx].qty = Number(folderStock[existIdx].qty) + qty;
+        folderStock[existIdx].updatedAt = Date.now();
+      } else {
+        folderStock.unshift({ id: Date.now(), folder: activeFolderKey, model, qty, v1, v2, updatedAt: Date.now() });
+      }
     }
-    closeStockSheet(); saveAll(`${activeFolderKey.toUpperCase()}: ${model} (${qty})`); showToast('Saved to Folder');
+    closeStockSheet();
+    saveAll(`${activeFolderKey.toUpperCase()}: ${model} (${qty})`);
+    showToast('Saved & Synced!');
   }
 
   function editFolderItem(id) {
-    const item = folderStock.find(i => i.id === id);
+    const item = folderStock.find(i => i.id == id);
     if (!item) return;
     buildDynamicFolderFields(activeFolderKey);
     document.getElementById('item-edit-id').value = item.id;
@@ -2124,19 +2220,27 @@
 
   function resetFolderForm() { document.getElementById('item-edit-id').value = ''; document.getElementById('item-model').value = ''; document.getElementById('item-qty').value = '1'; }
 
+  // FIXED: Instant + / - Quantity Sync across all devices
   function changeFolderQty(id, delta) {
-    const idx = folderStock.findIndex(i => i.id === id);
+    const idx = folderStock.findIndex(i => String(i.id) === String(id));
     if (idx === -1) return;
-    const next = Number(folderStock[idx].qty) + delta;
+    const next = Number(folderStock[idx].qty || 0) + delta;
     if (next < 0) return;
     folderStock[idx].qty = next;
-    saveAll(`${folderStock[idx].model} Qty: ${next}`);
+    folderStock[idx].updatedAt = Date.now();
+    saveLocal();
+    renderFolderItems();
+    renderHomeAndFolders();
+    if (window.pushToFirebaseCloud) {
+      window.pushToFirebaseCloud(`${folderStock[idx].model} Qty: ${next}`, false);
+    }
   }
 
   function deleteFolderItem(id) {
     openConfirm('Delete Item?', 'Remove this model from folder stock?', () => {
-      folderStock = folderStock.filter(i => i.id !== id);
-      saveAll('Deleted Stock Item'); showToast('Deleted');
+      folderStock = folderStock.filter(i => String(i.id) !== String(id));
+      saveAll('Deleted Stock Item');
+      showToast('Deleted');
     });
   }
 
@@ -2148,20 +2252,28 @@
     if (list.length === 0) { box.innerHTML = '<div class="card" style="text-align:center; color:var(--text-muted); font-size:13px; padding:26px 14px;">No models added yet.<br>Tap <strong>+ Add Item</strong> below to add.</div>'; return; }
     box.innerHTML = list.map(item => `
       <div class="stock-row">
-        <div style="flex:1; padding-right:8px;" onclick="editFolderItem(${item.id})">
+        <div style="flex:1; padding-right:8px;" onclick="editFolderItem('${item.id}')">
           <div class="item-title">${item.model}</div>
           <div>${item.v1 ? `<span class="tag-pill">${item.v1}</span>` : ''}${item.v2 ? `<span class="tag-pill gray">${item.v2}</span>` : ''}<span class="tag-pill ${item.qty == 0 ? '' : 'green'}">${item.qty == 0 ? 'OUT OF STOCK' : 'QNTY: ' + item.qty}</span></div>
         </div>
         <div class="qty-box">
-          <button class="qty-btn" onclick="changeFolderQty(${item.id}, -1)">-</button>
+          <button class="qty-btn" onclick="changeFolderQty('${item.id}', -1)">-</button>
           <span style="min-width:24px; text-align:center; font-weight:900;">${item.qty}</span>
-          <button class="qty-btn" onclick="changeFolderQty(${item.id}, 1)">+</button>
-          <button class="qty-btn" style="color:var(--danger); border-color:transparent; background:var(--primary-soft);" onclick="deleteFolderItem(${item.id})">✕</button>
+          <button class="qty-btn" onclick="changeFolderQty('${item.id}', 1)">+</button>
+          <button class="qty-btn" style="color:var(--danger); border-color:transparent; background:var(--primary-soft);" onclick="deleteFolderItem('${item.id}')">✕</button>
         </div>
       </div>`).join('');
   }
 
-  function openOrderSheet() { document.getElementById('ord-model').value = ''; document.getElementById('ord-customer').value = ''; document.getElementById('ord-phone').value = ''; document.getElementById('ord-qty').value = '1'; document.getElementById('order-sheet-backdrop').style.display = 'flex'; }
+  function openOrderSheet() {
+    const catSel = document.getElementById('ord-category');
+    catSel.innerHTML = getAllFolders().map(f => `<option value="${f.name}">${f.name}</option>`).join('') + '<option value="Smartphone / Other">Smartphone / Other</option>';
+    document.getElementById('ord-model').value = '';
+    document.getElementById('ord-customer').value = '';
+    document.getElementById('ord-phone').value = '';
+    document.getElementById('ord-qty').value = '1';
+    document.getElementById('order-sheet-backdrop').style.display = 'flex';
+  }
   function closeOrderSheet() { document.getElementById('order-sheet-backdrop').style.display = 'none'; }
 
   function setOrderFilter(st) {
@@ -2216,7 +2328,7 @@
   }
 
   function exportJsonBackup() {
-    const dataStr = JSON.stringify({ folderStock, newOrders, staffUsers, adminPrivateNote, exportedAt: new Date().toISOString() }, null, 2);
+    const dataStr = JSON.stringify({ folderStock, customFolders, newOrders, staffUsers, adminPrivateNote, exportedAt: new Date().toISOString() }, null, 2);
     const b64 = btoa(unescape(encodeURIComponent(dataStr)));
     const a = document.createElement('a');
     a.href = 'data:application/json;base64,' + b64;
@@ -2234,6 +2346,7 @@
       try {
         const parsed = JSON.parse(e.target.result);
         if (Array.isArray(parsed.folderStock)) folderStock = parsed.folderStock;
+        if (Array.isArray(parsed.customFolders)) customFolders = parsed.customFolders;
         if (Array.isArray(parsed.newOrders)) newOrders = parsed.newOrders;
         if (Array.isArray(parsed.repairJobs)) localStorage.setItem('mm_repairs_v2', JSON.stringify(parsed.repairJobs));
         if (Array.isArray(parsed.creditParties)) localStorage.setItem('mm_credit_parties_v2', JSON.stringify(parsed.creditParties));
@@ -2284,8 +2397,9 @@
   const db = getFirestore(app);
   const storeDocRef = doc(db, "mobilemart", "storeData");
   let unsubscribeFirebase = null;
+  let lastPushId = '';
 
-  function applyCloudSnapshot(data) {
+  function applyCloudSnapshot(data, fromLocalWrite = false) {
     if (!data) return;
     if (data.activeSessions) activeSessions = data.activeSessions;
     if (data.adminPasswords) adminPasswords = data.adminPasswords;
@@ -2295,10 +2409,17 @@
 
     applyRolePermissions(true);
 
-    if (Number(data.ts) > lastCloudTs) {
+    // Ignore self-echo if this exact write came from this device
+    if (data.lastPushId && data.lastPushId === lastPushId) {
+      setCloudStatus('ok', 'SYNCED');
+      return;
+    }
+
+    if (Number(data.ts) >= lastCloudTs) {
       lastCloudTs = Number(data.ts);
       localStorage.setItem('mm_cloud_ts_v2', lastCloudTs);
       if (Array.isArray(data.folderStock)) folderStock = data.folderStock;
+      if (Array.isArray(data.customFolders)) customFolders = data.customFolders;
       if (Array.isArray(data.newOrders)) newOrders = data.newOrders;
       if (Array.isArray(data.creditParties)) localStorage.setItem('mm_credit_parties_v2', JSON.stringify(data.creditParties));
       if (Array.isArray(data.cctvPasswords)) localStorage.setItem('mm_cctv_pass_v2', JSON.stringify(data.cctvPasswords));
@@ -2306,10 +2427,9 @@
       if (Array.isArray(data.repairJobs)) localStorage.setItem('mm_repairs_v2', JSON.stringify(data.repairJobs));
       if (Array.isArray(data.dailyCash)) localStorage.setItem('mm_daily_cash_v2', JSON.stringify(data.dailyCash));
 
-      saveLocal(); refreshUI();
+      saveLocal();
+      refreshUI();
       if (window.currentView === 'folder-detail') renderFolderItems();
-      setCloudStatus('ok', 'UPDATED');
-    } else {
       setCloudStatus('ok', 'SYNCED');
     }
   }
@@ -2318,6 +2438,8 @@
     if (!navigator.onLine) { setCloudStatus('offline', 'OFFLINE'); return; }
     setCloudStatus('syncing', 'SYNCING');
     const ts = Date.now();
+    const pushId = authSession.sessionId + '_' + ts;
+    lastPushId = pushId;
     lastCloudTs = ts;
     localStorage.setItem('mm_cloud_ts_v2', ts);
 
@@ -2325,7 +2447,9 @@
     const syncSafeCash = rawCash.map(({ photo, ...rest }) => ({ ...rest, hasPhoto: !!photo }));
 
     const payload = {
-      ts, lastNote: note, folderStock, newOrders, staffUsers, blockedPhones, activeSessions, adminPasswords, adminPrivateNote,
+      ts, lastPushId: pushId, lastNote: note,
+      folderStock, customFolders, newOrders,
+      staffUsers, blockedPhones, activeSessions, adminPasswords, adminPrivateNote,
       creditParties: JSON.parse(localStorage.getItem('mm_credit_parties_v2')) || [],
       cctvPasswords: JSON.parse(localStorage.getItem('mm_cctv_pass_v2')) || [],
       savedEstimates: JSON.parse(localStorage.getItem('mm_cctv_estimates_v2')) || [],
@@ -2352,7 +2476,9 @@
 
   window.startFirebaseListener = function() {
     if (unsubscribeFirebase) return;
-    unsubscribeFirebase = onSnapshot(storeDocRef, (snap) => { if (snap.exists()) applyCloudSnapshot(snap.data()); });
+    unsubscribeFirebase = onSnapshot(storeDocRef, (snap) => {
+      if (snap.exists()) applyCloudSnapshot(snap.data(), snap.metadata.hasPendingWrites);
+    });
   };
 
   window.startFirebaseListener();
